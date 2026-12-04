@@ -1,0 +1,56 @@
+[
+  {
+    "name": "Chicken Burger",
+    "category": "Burgers",
+    "description": "Grilled chicken patty, lettuce, and house sauce on a toasted bun.",
+    "price": 249,
+    "is_veg": false,
+    "photo_url": null,
+    "allergens": ["gluten", "dairy"],
+    "sizes": [
+      { "name": "Regular", "price": 249 },
+      { "name": "Large", "price": 299 }
+    ],
+    "addons": [
+      { "name": "Cheese", "price": 40 },
+      { "name": "Jalapeños", "price": 30 }
+    ],
+    "onion_optional": true,
+    "available": true,
+    "sort_order": 1
+  },
+  {
+    "name": "Paneer Wrap",
+    "category": "Wraps",
+    "description": "Spiced paneer, peppers, and mint chutney in a grilled wrap.",
+    "price": 219,
+    "is_veg": true,
+    "photo_url": null,
+    "allergens": ["gluten", "dairy"],
+    "sizes": null,
+    "addons": [
+      { "name": "Extra paneer", "price": 50 },
+      { "name": "Cheese", "price": 40 }
+    ],
+    "onion_optional": true,
+    "available": true,
+    "sort_order": 2
+  },
+  {
+    "name": "Cold Coffee",
+    "category": "Drinks",
+    "description": "Blended coffee with milk, served over ice.",
+    "price": 149,
+    "is_veg": true,
+    "photo_url": null,
+    "allergens": ["dairy"],
+    "sizes": [
+      { "name": "Regular", "price": 149 },
+      { "name": "Large", "price": 179 }
+    ],
+    "addons": null,
+    "onion_optional": false,
+    "available": true,
+    "sort_order": 3
+  }
+]

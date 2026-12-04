@@ -1,0 +1,236 @@
+'use client'
+
+import { useRouter } from 'next/navigation'
+import { useState } from 'react'
+import { useCart } from '@/components/cart/cart-provider'
+import { BottomSheet } from '@/components/ui/bottom-sheet'
+import { formatRupees } from '@/lib/money'
+import { suggestExtras } from '@/lib/menu'
+import { placeOrder } from '@/lib/orders'
+import type { MenuItem } from '@/lib/types'
+
+export function CartSheet({
+  menu,
+  onClose,
+  onPickItem,
+}: {
+  menu: MenuItem[]
+  onClose: () => void
+  onPickItem: (item: MenuItem) => void
+}) {
+  const router = useRouter()
+  const {
+    items,
+    total,
+    tableNo,
+    setQty,
+    removeItem,
+    customerName,
+    customerPhone,
+    setCustomerName,
+    setCustomerPhone,
+    clearCart,
+  } = useCart()
+  const [nameError, setNameError] = useState('')
+  const [phoneError, setPhoneError] = useState('')
+  const [formError, setFormError] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [placed, setPlaced] = useState<{ orderNo: number | null } | null>(null)
+
+  const suggestions = suggestExtras(
+    menu,
+    items.map((item) => item.menuItemId),
+  )
+
+  async function submit() {
+    const name = customerName.trim()
+    const phone = customerPhone.trim()
+    const nextNameError = name ? '' : 'Name is required'
+    const nextPhoneError = /^\d{10}$/.test(phone) ? '' : 'Enter a 10-digit phone number'
+    setNameError(nextNameError)
+    setPhoneError(nextPhoneError)
+    setFormError('')
+    if (nextNameError || nextPhoneError || tableNo === null || items.length === 0) return
+
+    setSubmitting(true)
+    try {
+      const order = await placeOrder({
+        tableNo,
+        customerName: name,
+        customerPhone: phone,
+        items,
+        total,
+      })
+      clearCart()
+      router.push(`/order/${order.id}`)
+      onClose()
+    } catch (error) {
+      setFormError(error instanceof Error ? error.message : 'Could not place the order')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  if (placed) {
+    return (
+      <BottomSheet title="Order placed" onClose={onClose}>
+        <p className="text-sm leading-6 text-[#8a6f60]">
+          {placed.orderNo
+            ? `Order ${placed.orderNo} is in for table ${tableNo}.`
+            : `Your order is in for table ${tableNo}.`}{' '}
+          We&apos;ll start it shortly.
+        </p>
+        <button
+          type="button"
+          onClick={onClose}
+          className="mt-6 h-12 w-full rounded-full bg-[#c46a45] font-medium text-white"
+        >
+          Done
+        </button>
+      </BottomSheet>
+    )
+  }
+
+  return (
+    <BottomSheet
+      title="Your cart"
+      onClose={onClose}
+      footer={
+        <button
+          type="submit"
+          form="place-order"
+          disabled={submitting || items.length === 0}
+          className="h-12 w-full rounded-full bg-[#c46a45] font-medium text-white disabled:bg-[#e4c3b2]"
+        >
+          {submitting ? 'Placing order…' : 'Place order'}
+        </button>
+      }
+    >
+      {items.length === 0 ? (
+        <p className="text-sm text-[#8a6f60]">Your cart is empty.</p>
+      ) : (
+        <ul className="space-y-3">
+          {items.map((item, index) => (
+            <li key={`${item.menuItemId}-${index}`} className="rounded-2xl bg-[#f6ebdf] p-3">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-[#3f2a22]">{item.name}</p>
+                  <p className="mt-1 text-xs leading-5 text-[#8a6f60]">
+                    {[
+                      item.size,
+                      ...item.addons.map((addon) => addon.name),
+                      item.onion === 'with'
+                        ? 'With onion'
+                        : item.onion === 'without'
+                          ? 'Without onion'
+                          : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </p>
+                  {item.note ? (
+                    <p className="mt-1 text-xs text-[#8a6f60]">Note: {item.note}</p>
+                  ) : null}
+                </div>
+                <p className="shrink-0 text-sm font-semibold text-[#3f2a22]">
+                  {formatRupees(item.unitPrice * item.qty)}
+                </p>
+              </div>
+              <div className="mt-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setQty(index, item.qty - 1)}
+                    disabled={item.qty <= 1}
+                    className="flex size-8 items-center justify-center rounded-full bg-white text-lg disabled:text-[#d9c7b8]"
+                    aria-label={`Decrease ${item.name}`}
+                  >
+                    −
+                  </button>
+                  <span className="w-5 text-center text-sm font-medium">{item.qty}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQty(index, item.qty + 1)}
+                    className="flex size-8 items-center justify-center rounded-full bg-white text-lg"
+                    aria-label={`Increase ${item.name}`}
+                  >
+                    +
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => removeItem(index)}
+                  className="text-sm text-[#9b2c2c]"
+                >
+                  Remove
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {suggestions.length > 0 ? (
+        <section className="mt-5">
+          <h3 className="text-sm font-medium text-[#3f2a22]">Add something extra?</h3>
+          <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
+            {suggestions.map((item) => (
+              <li key={item.id} className="w-36 shrink-0 rounded-2xl bg-[#f6ebdf] p-3">
+                <p className="text-sm font-medium text-[#3f2a22]">{item.name}</p>
+                <p className="mt-1 text-xs text-[#8a6f60]">{formatRupees(item.price)}</p>
+                <button
+                  type="button"
+                  onClick={() => onPickItem(item)}
+                  className="mt-2 text-sm font-medium text-[#c46a45]"
+                >
+                  Add
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <form
+        id="place-order"
+        className="mt-5 space-y-3"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void submit()
+        }}
+      >
+        <p className="flex items-center justify-between text-sm font-semibold text-[#3f2a22]">
+          <span>Total</span>
+          <span>{formatRupees(total)}</span>
+        </p>
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-[#3f2a22]">Name</span>
+          <input
+            value={customerName}
+            onChange={(event) => setCustomerName(event.target.value)}
+            autoComplete="name"
+            className="h-11 w-full rounded-2xl border border-[#eadccb] bg-white px-3 text-sm outline-none focus:border-[#c46a45]"
+          />
+          {nameError ? <span className="mt-1 block text-xs text-[#9b2c2c]">{nameError}</span> : null}
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-[#3f2a22]">Phone</span>
+          <input
+            value={customerPhone}
+            onChange={(event) =>
+              setCustomerPhone(event.target.value.replace(/\D/g, '').slice(0, 10))
+            }
+            inputMode="numeric"
+            autoComplete="tel"
+            placeholder="10-digit mobile"
+            className="h-11 w-full rounded-2xl border border-[#eadccb] bg-white px-3 text-sm outline-none focus:border-[#c46a45]"
+          />
+          {phoneError ? (
+            <span className="mt-1 block text-xs text-[#9b2c2c]">{phoneError}</span>
+          ) : null}
+        </label>
+        {formError ? <p className="text-sm text-[#9b2c2c]">{formError}</p> : null}
+      </form>
+    </BottomSheet>
+  )
+}
