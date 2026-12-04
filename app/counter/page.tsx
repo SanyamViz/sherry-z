@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import type { Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
 
-const PIN = process.env.NEXT_PUBLIC_STAFF_PIN ?? '1234'
+const PIN = '' // unused, verified server-side
 
 export default function CounterPage() {
   const [authed, setAuthed] = useState(false)
@@ -90,13 +90,10 @@ export default function CounterPage() {
             className="h-11 w-full rounded-xl border px-3"
           />
           <button
-            onClick={() => {
-              if (pin === PIN) {
-                sessionStorage.setItem('staff-authed', '1')
-                setAuthed(true)
-              } else {
-                setPin('')
-              }
+            onClick={async () => {
+              const res = await fetch('/api/verify-pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) })
+              const data = await res.json()
+              if (data.ok) { sessionStorage.setItem('staff-authed', '1'); setAuthed(true) } else setPin('')
             }}
             className="h-11 w-full rounded-xl bg-[#c46a45] text-white"
           >

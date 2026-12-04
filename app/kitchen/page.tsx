@@ -5,7 +5,7 @@ import { supabase } from '@/lib/supabase'
 import type { Order, MenuItem } from '@/lib/types'
 import { fetchAvailableMenu } from '@/lib/menu'
 
-const PIN = process.env.NEXT_PUBLIC_STAFF_PIN ?? '1234'
+const PIN = ''
 
 function elapsed(ms: number) {
   const s = Math.floor(ms / 1000)
@@ -89,7 +89,7 @@ export default function KitchenPage() {
         <div className="w-80 space-y-4 rounded-2xl bg-zinc-900 p-6">
           <h1 className="text-2xl font-bold">Kitchen PIN</h1>
           <input type="password" value={pin} onChange={(e) => setPin(e.target.value)} className="h-14 w-full rounded-xl bg-zinc-800 px-3 text-xl" />
-          <button onClick={() => { if (pin === PIN) { sessionStorage.setItem('staff-authed', '1'); setAuthed(true) } else setPin('') }} className="h-14 w-full rounded-xl bg-amber-500 text-xl font-bold text-black">Enter</button>
+          <button onClick={async () => { const res = await fetch('/api/verify-pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) }); const data = await res.json(); if (data.ok) { sessionStorage.setItem('staff-authed', '1'); setAuthed(true) } else setPin('') }} className="h-14 w-full rounded-xl bg-amber-500 text-xl font-bold text-black">Enter</button>
         </div>
       </main>
     )
