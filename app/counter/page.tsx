@@ -1,17 +1,26 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import type { Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
 
 export default function CounterPage() {
   const [authed, setAuthed] = useState(false)
   const [pin, setPin] = useState('')
+  const [pinError, setPinError] = useState('')
+  const [rateLimited, setRateLimited] = useState(false)
   const [orders, setOrders] = useState<Order[]>([])
   const [paid, setPaid] = useState<Order[]>([])
   const [soundEnabled, setSoundEnabled] = useState(false)
+  const [lastUpdated, setLastUpdated] = useState<number>(0)
+  const [failCount, setFailCount] = useState(0)
+  const [confirmCancel, setConfirmCancel] = useState<string | null>(null)
+  const [highlight, setHighlight] = useState<Set<string>>(new Set())
+
   useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
   function toggleSound() { const v = !soundEnabled; setSoundEnabled(v); localStorage.setItem('soundEnabled', v ? '1' : '0') }
+
+  async function logout() { await fetch('/api/logout', { method: 'POST' }); setAuthed(false) }
 
   useEffect(() => {
     fetch('/api/staff/orders?status=pending').then((r) => { if (r.ok) setAuthed(true) })
@@ -21,92 +30,145 @@ export default function CounterPage() {
     if (!authed) return
     let cancelled = false
     async function load() {
-      const [p, pd] = await Promise.all([
-        fetch('/api/staff/orders?status=pending'),
-        fetch('/api/staff/orders?status=paid'),
-      ])
-      if (cancelled) return
-      if (p.ok) {
+      try {
+        const [p, pd] = await Promise.all([
+          fetch('/api/staff/orders?status=pending'),
+          fetch('/api/staff/orders?status=paid'),
+        ])
+        if (cancelled) return
+        if (!p.ok || !pd.ok) { setFailCount((c) => c + 1); return }
+        setFailCount(0)
+        setLastUpdated(Date.now())
         const data = await p.json()
         setOrders((prev) => {
-          if (data.length > prev.length && soundEnabled) {
+          const prevIds = new Set(prev.map((o) => o.id))
+          const newIds = data.filter((o: Order) => !prevIds.has(o.id)).map((o: Order) => o.id)
+          if (newIds.length && soundEnabled) {
             try {
               const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-              const osc = ctx.createOscillator()
-              const gain = ctx.createGain()
-              osc.connect(gain)
-              gain.connect(ctx.destination)
-              osc.frequency.value = 660
-              gain.gain.value = 0.2
-              osc.start()
-              osc.stop(ctx.currentTime + 0.2)
+              const osc = ctx.createOscillator(); const gain = ctx.createGain()
+              osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 660; gain.gain.value = 0.2
+              osc.start(); osc.stop(ctx.currentTime + 0.2)
             } catch {}
           }
+          if (newIds.length) setHighlight((h) => new Set([...h, ...newIds]))
+          setTimeout(() => setHighlight((h) => { const n = new Set(h); newIds.forEach((id: string) => n.delete(id)); return n }), 2000)
           return data
         })
-      }
-      if (pd.ok) {
-        const data = await pd.json()
+        const paidData = await pd.json()
         const today = new Date().toDateString()
-        setPaid(data.filter((o: Order) => new Date(o.created_at).toDateString() === today))
-      }
+        setPaid(paidData.filter((o: Order) => new Date(o.created_at).toDateString() === today))
+      } catch { setFailCount((c) => c + 1) }
     }
     load()
     const t = setInterval(load, 2000)
     return () => { cancelled = true; clearInterval(t) }
-  }, [authed])
+  }, [authed, soundEnabled])
 
   async function updateStatus(order: Order, action: 'paid' | 'cancelled') {
     await fetch(`/api/staff/orders/${order.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
     setOrders((prev) => prev.filter((o) => o.id !== order.id))
+    setConfirmCancel(null)
+  }
+
+  async function submitPin() {
+    const res = await fetch('/api/verify-pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) })
+    if (res.status === 429) { setRateLimited(true); return }
+    const data = await res.json()
+    if (data.ok) setAuthed(true); else { setPin(''); setPinError('Wrong PIN') }
   }
 
   if (!authed) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-[#f3eadf]">
-        <div className="w-72 space-y-3 rounded-2xl bg-white p-6 shadow">
-          <h1 className="font-serif text-2xl">Counter PIN</h1>
-          <input type="password" value={pin} onChange={(e) => setPin(e.target.value)} className="h-11 w-full rounded-xl border px-3" />
-          <button onClick={async () => {
-            const res = await fetch('/api/verify-pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) })
-            const data = await res.json()
-            if (data.ok) setAuthed(true); else setPin('')
-          }} className="h-11 w-full rounded-xl bg-[#c46a45] text-white">Enter</button>
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)]">
+        <div className="w-80 space-y-3 rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 shadow">
+          <img src="/logo.png" alt="" style={{ width: 52, mixBlendMode: 'multiply' }} className="mx-auto" />
+          <h1 className="text-center text-2xl font-semibold text-[var(--ink)]">Counter PIN</h1>
+          <input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} className="h-11 w-full rounded-xl border border-[var(--line)] bg-white px-3 text-[var(--ink)]" />
+          {rateLimited ? <p className="text-sm text-[var(--danger)]">Too many attempts. Try later.</p> : null}
+          {pinError ? <p className="text-sm text-[var(--danger)]">{pinError}</p> : null}
+          <button onClick={submitPin} className="h-11 w-full rounded-xl bg-[var(--primary)] text-white">Enter</button>
         </div>
       </main>
     )
   }
 
+  const lost = failCount >= 2
+  const secs = Math.floor((Date.now() - lastUpdated) / 1000)
+
   return (
-    <main className="min-h-dvh bg-[#f3eadf] p-4">
-      <h1 className="font-serif text-2xl">Counter</h1>
-      <button onClick={toggleSound} className="mt-2 text-sm text-[#8a6f60]">Enable sound: {soundEnabled ? 'On' : 'Off'}</button>
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        {orders.map((order) => (
-          <div key={order.id} className="rounded-2xl bg-white p-4 shadow">
-            <div className="flex items-center justify-between">
-              <span className="text-2xl font-bold">#{order.order_no ?? order.id.slice(0, 6)}</span>
-              <span className="text-sm text-[#8a6f60]">Table {order.table_no}</span>
+    <main className="min-h-dvh bg-[var(--bg)] p-4 text-[var(--ink)]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="" style={{ width: 44, mixBlendMode: 'multiply' }} />
+          <h1 className="text-xl font-semibold">Counter</h1>
+          <a href="/kitchen" className="text-sm text-[var(--primary)]">Kitchen</a>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className={`text-sm ${lost ? 'text-[var(--danger)]' : 'text-[var(--muted)]'}`}>{lost ? 'Connection lost, retrying...' : `Updated ${secs}s ago`}</span>
+          <button onClick={toggleSound} className="text-sm text-[var(--muted)]">Sound {soundEnabled ? 'on' : 'off'}</button>
+          <button onClick={logout} className="text-sm text-[var(--muted)]">Log out</button>
+        </div>
+      </header>
+
+      <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_1fr]">
+        <section>
+          <h2 className="mb-3 text-lg font-semibold">Waiting for payment</h2>
+          {orders.length === 0 ? (
+            <div className="flex flex-col items-center justify-center rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-10 text-[var(--muted)]">
+              <img src="/logo.png" alt="" style={{ width: 64, opacity: 0.2, mixBlendMode: 'multiply' }} />
+              <p className="mt-3">No orders waiting</p>
             </div>
-            <p className="mt-1 text-sm">{order.customer_name} · {order.customer_phone}</p>
-            <p className="text-xs text-[#8a6f60]">{new Date(order.created_at).toLocaleTimeString()}</p>
-            <ul className="mt-3 space-y-1 text-sm">
-              {order.items.map((item, i) => (
-                <li key={i}>{item.qty}× {item.name} {[item.size, ...item.addons.map((a) => a.name), item.onion ? (item.onion === 'with' ? 'With onion' : 'Without onion') : null, item.note].filter(Boolean).join(' · ')}</li>
+          ) : (
+            <div className="space-y-4">
+              {orders.map((order) => (
+                <div key={order.id} className={`rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-4 ${highlight.has(order.id) ? 'bg-[var(--primary-soft)]' : ''}`} style={{ transition: 'background-color 2s' }}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[28px] font-bold text-[var(--primary)]">#{order.order_no ?? order.id.slice(0, 6)}</span>
+                    <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">Table {order.table_no}</span>
+                  </div>
+                  <p className="mt-1 text-sm text-[var(--muted)]">{order.customer_name} · {order.customer_phone}</p>
+                  <p className="text-xs text-[var(--muted)]">{Math.floor((Date.now() - new Date(order.created_at).getTime()) / 60000)} min ago</p>
+                  <ul className="mt-3 space-y-1 text-sm">
+                    {order.items.map((item, i) => (
+                      <li key={i}>
+                        {item.qty} × {item.name}
+                        <span className="text-[var(--muted)]"> {[item.size, ...item.addons.map((a) => a.name), item.onion === 'without' ? 'Without onion' : null, item.note].filter(Boolean).join(' · ')}</span>
+                        {item.onion === 'without' ? <span className="ml-2 rounded bg-[var(--warn-soft)] px-2 py-0.5 text-xs text-[var(--warn)]">Without onion</span> : null}
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 text-[24px] font-bold">{formatRupees(order.total)}</p>
+                  <div className="mt-3 flex gap-2">
+                    <button onClick={() => updateStatus(order, 'paid')} className="h-14 flex-1 rounded-[16px] bg-[var(--primary)] text-white">Mark paid</button>
+                    {confirmCancel === order.id ? (
+                      <div className="flex items-center gap-2 text-sm">
+                        <span>Cancel this order?</span>
+                        <button onClick={() => updateStatus(order, 'cancelled')} className="text-[var(--danger)]">Yes</button>
+                        <button onClick={() => setConfirmCancel(null)} className="text-[var(--muted)]">No</button>
+                      </div>
+                    ) : (
+                      <button onClick={() => setConfirmCancel(order.id)} className="text-sm text-[var(--danger)]">Cancel</button>
+                    )}
+                  </div>
+                </div>
               ))}
-            </ul>
-            <p className="mt-2 font-semibold">{formatRupees(order.total)}</p>
-            <div className="mt-3 flex gap-2">
-              <button onClick={() => updateStatus(order, 'paid')} className="flex-1 rounded-xl bg-green-600 py-2 text-white">Paid</button>
-              <button onClick={() => updateStatus(order, 'cancelled')} className="rounded-xl bg-red-100 px-4 py-2 text-red-700">Cancel</button>
             </div>
-          </div>
-        ))}
+          )}
+        </section>
+        <aside>
+          <h2 className="mb-3 text-lg font-semibold">Paid today</h2>
+          <p className="mb-2 text-sm text-[var(--muted)]">{paid.length} orders · {formatRupees(paid.reduce((s, o) => s + o.total, 0))}</p>
+          <ul className="space-y-2 text-sm">
+            {paid.map((o) => (
+              <li key={o.id} className="flex justify-between rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2">
+                <span>#{o.order_no ?? o.id.slice(0, 6)} Table {o.table_no}</span>
+                <span>{formatRupees(o.total)}</span>
+              </li>
+            ))}
+          </ul>
+        </aside>
       </div>
-      <h2 className="mt-8 font-serif text-xl">Paid today</h2>
-      <ul className="mt-2 space-y-1 text-sm text-[#8a6f60]">
-        {paid.map((o) => (<li key={o.id}>#{o.order_no ?? o.id.slice(0, 6)} · Table {o.table_no} · {formatRupees(o.total)}</li>))}
-      </ul>
     </main>
   )
 }

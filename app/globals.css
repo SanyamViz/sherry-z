@@ -9,6 +9,12 @@
   --primary: #2C4A73;
   --primary-soft: #DCE6F2;
   --accent: #E8788A;
+  --warn: #B7791F;
+  --warn-soft: #FBF1DC;
+  --danger: #B42318;
+  --danger-soft: #FDE8E6;
+  --ok: #1F7A4D;
+  --ok-soft: #E3F4EA;
 }
 
 @theme inline {

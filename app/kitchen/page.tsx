@@ -1,21 +1,25 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { Order, MenuItem } from '@/lib/types'
+import type { Order } from '@/lib/types'
 import { fetchAvailableMenu } from '@/lib/menu'
 
 export default function KitchenPage() {
   const [authed, setAuthed] = useState(false)
   const [pin, setPin] = useState('')
+  const [pinError, setPinError] = useState('')
+  const [rateLimited, setRateLimited] = useState(false)
   const [orders, setOrders] = useState<Order[]>([])
   const [allergens, setAllergens] = useState<Record<string, string[]>>({})
   const [soundEnabled, setSoundEnabled] = useState(false)
+  const [now, setNow] = useState(0)
+  const [undo, setUndo] = useState<string | null>(null)
+  const [lastUpdated, setLastUpdated] = useState(0)
+  const [failCount, setFailCount] = useState(0)
+
   useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
   function toggleSound() { const v = !soundEnabled; setSoundEnabled(v); localStorage.setItem('soundEnabled', v ? '1' : '0') }
-  const [now, setNow] = useState(0)
-  const [prevCount, setPrevCount] = useState(0)
-
-  useEffect(() => { setNow(Date.now()) }, [])
+  async function logout() { await fetch('/api/logout', { method: 'POST' }); setAuthed(false) }
 
   useEffect(() => {
     fetchAvailableMenu().then((r) => {
@@ -25,99 +29,144 @@ export default function KitchenPage() {
     })
   }, [])
 
-  useEffect(() => {
-    fetch('/api/staff/orders?status=paid').then((r) => { if (r.ok) setAuthed(true) })
-  }, [])
+  useEffect(() => { fetch('/api/staff/orders?status=paid').then((r) => { if (r.ok) setAuthed(true) }) }, [])
 
   useEffect(() => {
     if (!authed) return
     let cancelled = false
     async function load() {
-      const res = await fetch('/api/staff/orders?status=paid')
-      if (cancelled || !res.ok) return
-      const data = await res.json()
-      if (data.length > prevCount && soundEnabled) {
-        try {
-          const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-          const osc = ctx.createOscillator()
-          const gain = ctx.createGain()
-          osc.connect(gain); gain.connect(ctx.destination)
-          osc.frequency.value = 660; gain.gain.value = 0.2
-          osc.start(); osc.stop(ctx.currentTime + 0.2)
-        } catch {}
-      }
-      setPrevCount(data.length)
-      setOrders(data)
+      try {
+        const res = await fetch('/api/staff/orders?status=paid')
+        if (cancelled) return
+        if (!res.ok) { setFailCount((c) => c + 1); return }
+        setFailCount(0); setLastUpdated(Date.now())
+        const data = await res.json()
+        setOrders(data)
+      } catch { setFailCount((c) => c + 1) }
     }
     load()
     const t = setInterval(load, 2000)
     return () => { cancelled = true; clearInterval(t) }
   }, [authed])
 
+  useEffect(() => { setNow(Date.now()) }, [])
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+
   useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 1000)
-    return () => clearInterval(t)
+    if ('wakeLock' in navigator) {
+      let lock: any
+      const request = async () => { try { lock = await (navigator as any).wakeLock.request('screen') } catch {} }
+      request()
+      const onVis = () => { if (document.visibilityState === 'visible') request() }
+      document.addEventListener('visibilitychange', onVis)
+      return () => document.removeEventListener('visibilitychange', onVis)
+    }
   }, [])
 
-  async function markReady(order: Order) {
-    await fetch(`/api/staff/orders/${order.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ready' }) })
-    setOrders((prev) => prev.filter((o) => o.id !== order.id))
+  async function submitReady(orderId: string) {
+    await fetch(`/api/staff/orders/${orderId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ready' }) })
+    setOrders((prev) => prev.filter((o) => o.id !== orderId))
   }
 
-  function elapsed(ms: number) {
-    const s = Math.floor(ms / 1000)
-    const m = Math.floor(s / 60)
-    const r = s % 60
-    return `${m}:${String(r).padStart(2, '0')}`
+  function markReady(order: Order) {
+    setUndo(order.id)
+    setTimeout(() => {
+      setUndo((u) => { if (u === order.id) { submitReady(order.id) } return null })
+    }, 5000)
+  }
+
+  async function submitPin() {
+    const res = await fetch('/api/verify-pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) })
+    if (res.status === 429) { setRateLimited(true); return }
+    const data = await res.json()
+    if (data.ok) setAuthed(true); else { setPin(''); setPinError('Wrong PIN') }
   }
 
   if (!authed) {
     return (
-      <main className="flex min-h-dvh items-center justify-center bg-black text-white">
-        <div className="w-80 space-y-4 rounded-2xl bg-zinc-900 p-6">
-          <h1 className="text-2xl font-bold">Kitchen PIN</h1>
-          <input type="password" value={pin} onChange={(e) => setPin(e.target.value)} className="h-14 w-full rounded-xl bg-zinc-800 px-3 text-xl" />
-          <button onClick={async () => { const res = await fetch('/api/verify-pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) }); const data = await res.json(); if (data.ok) setAuthed(true); else setPin('') }} className="h-14 w-full rounded-xl bg-amber-500 text-xl font-bold text-black">Enter</button>
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)]">
+        <div className="w-80 space-y-3 rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 shadow">
+          <img src="/logo.png" alt="" style={{ width: 52, mixBlendMode: 'multiply' }} className="mx-auto" />
+          <h1 className="text-center text-2xl font-semibold text-[var(--ink)]">Kitchen PIN</h1>
+          <input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} className="h-14 w-full rounded-xl border border-[var(--line)] bg-white px-3 text-xl text-[var(--ink)]" />
+          {rateLimited ? <p className="text-sm text-[var(--danger)]">Too many attempts. Try later.</p> : null}
+          {pinError ? <p className="text-sm text-[var(--danger)]">{pinError}</p> : null}
+          <button onClick={submitPin} className="h-14 w-full rounded-xl bg-[var(--primary)] text-xl font-bold text-white">Enter</button>
         </div>
       </main>
     )
   }
 
+  const lost = failCount >= 2
+
   return (
-    <main className="min-h-dvh bg-zinc-900 p-4 text-white">
-      <h1 className="text-3xl font-bold">Kitchen</h1>
-      <button onClick={toggleSound} className="mt-2 text-sm text-zinc-400">Enable sound: {soundEnabled ? 'On' : 'Off'}</button>
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {orders.map((order) => {
-          const base = order.paid_at ?? order.created_at
-          const ms = now - new Date(base).getTime()
-          const mins = ms / 60000
-          const color = mins >= 15 ? 'border-red-500 bg-red-950' : mins >= 10 ? 'border-amber-400 bg-amber-950' : 'border-zinc-700 bg-zinc-800'
-          return (
-            <div key={order.id} className={`rounded-2xl border-4 p-5 ${color}`}>
-              <div className="flex items-center justify-between">
-                <span className="text-4xl font-black">#{order.order_no ?? order.id.slice(0, 6)}</span>
-                <span className="text-2xl font-bold">{elapsed(ms)}</span>
+    <main className="min-h-dvh bg-[var(--bg)] p-4 text-[var(--ink)]">
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
+        <div className="flex items-center gap-3">
+          <img src="/logo.png" alt="" style={{ width: 44, mixBlendMode: 'multiply' }} />
+          <h1 className="text-xl font-semibold">Kitchen</h1>
+          <a href="/counter" className="text-sm text-[var(--primary)]">Counter</a>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className={`text-sm ${lost ? 'text-[var(--danger)]' : 'text-[var(--muted)]'}`}>{lost ? 'Connection lost, retrying...' : 'Updated'}</span>
+          <button onClick={toggleSound} className="text-sm text-[var(--muted)]">Sound {soundEnabled ? 'on' : 'off'}</button>
+          <button onClick={logout} className="text-sm text-[var(--muted)]">Log out</button>
+        </div>
+      </header>
+
+      {orders.length === 0 ? (
+        <div className="mt-10 text-center text-[var(--muted)]">
+          <img src="/logo.png" alt="" style={{ width: 80, opacity: 0.15, mixBlendMode: 'multiply' }} className="mx-auto" />
+          <p className="mt-4 text-xl">No orders to cook</p>
+        </div>
+      ) : (
+        <div className="mt-4 grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+          {orders.map((order) => {
+            const base = order.paid_at ?? order.created_at
+            const ms = now - new Date(base).getTime()
+            const mins = ms / 60000
+            const border = mins >= 15 ? 'border-[var(--danger)]' : mins >= 10 ? 'border-[var(--warn)]' : 'border-[var(--line)]'
+            const timerCls = mins >= 15 ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : mins >= 10 ? 'bg-[var(--warn-soft)] text-[var(--warn)]' : 'text-[var(--muted)]'
+            const mm = Math.floor(ms / 60000)
+            const ss = Math.floor((ms % 60000) / 1000)
+            return (
+              <div key={order.id} className={`rounded-[20px] border-2 ${border} bg-[var(--card)] p-5`}>
+                <div className="flex items-center justify-between">
+                  <span className="text-[32px] font-bold text-[var(--primary)]">#{order.order_no ?? order.id.slice(0, 6)}</span>
+                  <span className={`rounded-full px-3 py-1 text-lg font-semibold ${timerCls}`}>{String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}</span>
+                </div>
+                <p className="mt-1 text-xl font-semibold">Table {order.table_no}</p>
+                <ul className="mt-4 space-y-3">
+                  {order.items.map((item, i) => {
+                    const itemAllergens = allergens[item.menuItemId] ?? []
+                    return (
+                      <li key={i} className="border-b border-[var(--line)] pb-2">
+                        <div className="text-[20px] font-bold">{item.qty} × {item.name}</div>
+                        <div className="text-sm text-[var(--muted)]">{[item.size, ...item.addons.map((a) => a.name)].filter(Boolean).join(' · ')}</div>
+                        {item.onion === 'without' ? <span className="mt-1 inline-block rounded bg-[var(--danger-soft)] px-2 py-1 text-sm font-bold uppercase text-[var(--danger)]">WITHOUT ONION</span> : null}
+                        {item.note ? <div className="mt-1 rounded bg-[var(--warn-soft)] p-2 text-sm text-[var(--warn)]">{item.note}</div> : null}
+                        {itemAllergens.length > 0 ? (
+                          <div className="mt-1 flex flex-wrap gap-1">
+                            {itemAllergens.map((a) => <span key={a} className="rounded-full bg-[var(--primary-soft)] px-2 py-0.5 text-xs text-[var(--primary)]">{a}</span>)}
+                          </div>
+                        ) : null}
+                      </li>
+                    )
+                  })}
+                </ul>
+                <button onClick={() => markReady(order)} className="mt-5 h-16 w-full rounded-[16px] bg-[var(--ok)] text-lg font-bold text-white">Ready</button>
               </div>
-              <p className="mt-1 text-xl">Table {order.table_no}</p>
-              <ul className="mt-4 space-y-3 text-xl">
-                {order.items.map((item, i) => {
-                  const itemAllergens = allergens[item.menuItemId] ?? []
-                  return (
-                    <li key={i} className="border-b border-zinc-700 pb-2">
-                      <div className="font-bold">{item.qty}× {item.name}</div>
-                      <div className="text-lg text-zinc-300">{[item.size, ...item.addons.map((a) => a.name), item.onion === 'without' ? 'WITHOUT ONION' : item.onion === 'with' ? 'with onion' : null, item.note].filter(Boolean).join(' · ')}</div>
-                      {item.onion === 'without' ? <div className="mt-1 text-lg font-bold text-red-400">NO ONION</div> : null}
-                      {itemAllergens.length > 0 ? <div className="mt-1 text-base text-amber-300">Allergens: {itemAllergens.join(', ')}</div> : null}
-                    </li>
-                  )
-                })}
-              </ul>
-              <button onClick={() => markReady(order)} className="mt-5 h-16 w-full rounded-xl bg-green-500 text-2xl font-black text-black">Ready</button>
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>
+      )}
+
+      {undo ? (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-xl bg-[var(--ink)] px-4 py-3 text-white">
+          Marked ready. <button onClick={() => { setUndo(null) }} className="ml-3 underline">Undo</button>
+        </div>
+      ) : null}
     </main>
   )
 }
+
