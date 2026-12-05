@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint",
     "seed": "tsx scripts/seed.ts",
-    "photos": "node scripts/optimize-photos.mjs"
+    "photos": "node scripts/optimize-photos.mjs",
+    "photos:check": "node scripts/check-photos.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
