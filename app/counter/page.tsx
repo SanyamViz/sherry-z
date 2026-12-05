@@ -81,7 +81,10 @@ export default function CounterPage() {
     }
     load()
     intervalRef.current = setInterval(load, 2000)
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null }
+    }
   }, [status])
 
   useEffect(() => {

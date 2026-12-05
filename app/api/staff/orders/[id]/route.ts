@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { requireStaff } from '@/lib/staff-auth'
+import { requireStaff, staffAuthErrorResponse } from '@/lib/staff-auth'
 import { createAdminClient } from '@/lib/supabase-admin'
 
 const TRANSITIONS: Record<string, string[]> = {
@@ -9,7 +9,8 @@ const TRANSITIONS: Record<string, string[]> = {
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!requireStaff(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const denied = staffAuthErrorResponse(requireStaff(req))
+  if (denied) return denied
   const { id } = await params
   const body = await req.json().catch(() => ({}))
   const action = body?.action

@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
-import { requireStaff } from '@/lib/staff-auth'
+import { requireStaff, staffAuthErrorResponse } from '@/lib/staff-auth'
 import { createAdminClient } from '@/lib/supabase-admin'
 
 export async function GET(req: Request) {
-  if (!requireStaff(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const denied = staffAuthErrorResponse(requireStaff(req))
+  if (denied) return denied
   const url = new URL(req.url)
   const status = url.searchParams.get('status') || 'pending'
   const supabase = createAdminClient()
