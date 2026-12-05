@@ -32,12 +32,20 @@
 
 html {
   background: var(--bg);
+  max-width: 100%;
 }
 
 body {
   background: transparent;
   color: var(--foreground);
   font-family: var(--font-dm-sans), system-ui, "Segoe UI", Roboto, sans-serif;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+button,
+[role="button"] {
+  touch-action: manipulation;
 }
 
 @keyframes sheet-up {

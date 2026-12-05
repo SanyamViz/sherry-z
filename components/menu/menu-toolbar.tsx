@@ -12,7 +12,7 @@ export function MenuToolbar({ query, onQuery }: { query: string; onQuery: (query
             value={query}
             onChange={(event) => onQuery(event.target.value)}
             placeholder="Search 156 dishes"
-            className="h-[46px] w-full rounded-[14px] border border-[var(--line)] bg-[var(--card)] pl-10 pr-4 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:outline focus:outline-2 focus:outline-[var(--primary)]"
+            className="h-[46px] w-full rounded-[14px] border border-[var(--line)] bg-[var(--card)] pl-10 pr-4 text-base text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:outline focus:outline-2 focus:outline-[var(--primary)]"
           />
         </div>
       </label>

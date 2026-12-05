@@ -162,7 +162,7 @@ onAdd({
               onChange={(event) => setNote(event.target.value)}
               rows={2}
               placeholder="Optional note for the kitchen"
-              className="w-full resize-none rounded-[14px] border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:outline focus:outline-2 focus:outline-[var(--primary)]"
+              className="w-full resize-none rounded-[14px] border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-base text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:outline focus:outline-2 focus:outline-[var(--primary)]"
             />
           </label>
 
