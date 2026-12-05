@@ -11,6 +11,7 @@ import { MenuSkeleton } from '@/components/menu/menu-skeleton'
 import { MenuToolbar } from '@/components/menu/menu-toolbar'
 import { filterMenu, groupMenu, type MenuSource, categoryDomId, fetchAvailableMenu } from '@/lib/menu'
 import Image from 'next/image'
+import { useSearchParams } from 'next/navigation'
 import type { MenuItem } from '@/lib/types'
 
 function parseTable(table: string) {
@@ -20,7 +21,9 @@ function parseTable(table: string) {
 
 export function MenuScreen({ table }: { table: string }) {
   const tableNo = parseTable(table)
-  const { setTableNo, addItem, count } = useCart()
+  const searchParams = useSearchParams()
+  const fromOrderId = searchParams.get('from') || undefined
+  const { setTableNo, addItem, count, setParentOrderId, setCustomerName, setCustomerPhone } = useCart()
   const [menu, setMenu] = useState<MenuItem[]>([])
   const [source, setSource] = useState<MenuSource | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
@@ -34,6 +37,21 @@ export function MenuScreen({ table }: { table: string }) {
   useEffect(() => {
     if (tableNo !== null) setTableNo(tableNo)
   }, [tableNo, setTableNo])
+
+  useEffect(() => {
+    if (fromOrderId) setParentOrderId(fromOrderId)
+  }, [fromOrderId, setParentOrderId])
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('sherryz-customer')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed.name) setCustomerName(parsed.name)
+        if (parsed.phone) setCustomerPhone(parsed.phone)
+      }
+    } catch {}
+  }, [setCustomerName, setCustomerPhone])
 
   useEffect(() => {
     if (tableNo === null) return

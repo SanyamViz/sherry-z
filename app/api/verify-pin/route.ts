@@ -42,7 +42,7 @@ export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}))
   const pin = String(body?.pin ?? '')
   if (pin !== '' && pin === process.env.STAFF_PIN) {
-    const exp = now + 12 * 60 * 60 * 1000
+    const exp = now + 8 * 60 * 60 * 1000
     const token = signToken(exp)
     const res = NextResponse.json({ ok: true })
     res.cookies.set('staff_token', token, { httpOnly: true, secure: true, sameSite: 'strict', expires: new Date(exp), path: '/' })

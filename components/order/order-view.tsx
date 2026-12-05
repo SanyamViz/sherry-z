@@ -90,6 +90,9 @@ export function OrderView({ id }: { id: string }) {
         <p className="text-[12px] font-semibold uppercase tracking-[0.04em] text-[var(--muted)]">Order number</p>
         <p className="mt-2 text-[56px] font-bold text-[var(--primary)]">{order.order_no ?? order.id.slice(0, 6)}</p>
         <span className="mt-3 inline-block rounded-full border border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1 text-sm text-[var(--primary)]">Table {order.table_no}</span>
+        {order.parent_order_no != null && (
+          <a href={`/order/${order.parent_order_id}`} className="mt-3 inline-block rounded-full border border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1 text-sm font-semibold text-[var(--primary)] ml-2">Add-on to #{order.parent_order_no}</a>
+        )}
       </div>
 
       <div className="mt-6 rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
@@ -139,7 +142,7 @@ export function OrderView({ id }: { id: string }) {
       </div>
 
       <div className="mt-6 flex justify-center">
-<a href={`/t/${order.table_no}`} className="rounded-2xl border border-[var(--line)] bg-white px-5 py-3 font-medium text-[var(--primary)]">Order more</a>
+<a href={`/t/${order.table_no}?from=${order.id}`} className="rounded-2xl border border-[var(--line)] bg-white px-5 py-3 font-medium text-[var(--primary)]">Order more</a>
       </div>
     </main>
   )

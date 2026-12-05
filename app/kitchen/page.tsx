@@ -5,7 +5,7 @@ import type { Order } from '@/lib/types'
 import { fetchAvailableMenu } from '@/lib/menu'
 
 export default function KitchenPage() {
-  const [authed, setAuthed] = useState(false)
+  const [status, setStatus] = useState<'loading' | 'authed' | 'pin'>('loading')
   const [pin, setPin] = useState('')
   const [pinError, setPinError] = useState('')
   const [rateLimited, setRateLimited] = useState(false)
@@ -26,7 +26,11 @@ export default function KitchenPage() {
 
   useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
   function toggleSound() { const v = !soundEnabled; setSoundEnabled(v); localStorage.setItem('soundEnabled', v ? '1' : '0') }
-  async function logout() { await fetch('/api/logout', { method: 'POST' }); setAuthed(false) }
+
+  async function logout() {
+    await fetch('/api/logout', { method: 'POST' })
+    setStatus('pin')
+  }
 
   useEffect(() => {
     fetchAvailableMenu().then((r) => {
@@ -36,15 +40,22 @@ export default function KitchenPage() {
     })
   }, [])
 
-  useEffect(() => { fetch('/api/staff/orders?status=paid').then((r) => { if (r.ok) setAuthed(true) }) }, [])
+  useEffect(() => {
+    let cancelled = false
+    fetch('/api/staff/session')
+      .then((r) => { if (!cancelled) setStatus(r.ok ? 'authed' : 'pin') })
+      .catch(() => { if (!cancelled) setStatus('pin') })
+    return () => { cancelled = true }
+  }, [])
 
   useEffect(() => {
-    if (!authed || intervalRef.current) return
+    if (status !== 'authed' || intervalRef.current) return
     let cancelled = false
     async function load() {
       try {
         const res = await fetch('/api/staff/orders?status=paid')
         if (cancelled) return
+        if (res.status === 401) { setStatus('pin'); return }
         if (!res.ok) { setFailCount((c) => c + 1); return }
         setFailCount(0); setLastUpdated(Date.now())
         const data = (await res.json()) as Order[]
@@ -55,7 +66,7 @@ export default function KitchenPage() {
     load()
     intervalRef.current = setInterval(load, 2000)
     return () => { cancelled = true }
-  }, [authed])
+  }, [status])
 
   useEffect(() => {
     return () => { if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null } }
@@ -85,20 +96,20 @@ export default function KitchenPage() {
     setToast(null)
     setHiddenReady((p) => { const n = new Set(p); n.add(order.id); return n })
     setReadyFlight((p) => { const n = new Set(p); n.add(order.id); return n })
-    let status: number | null = null
+    let statusCode: number | null = null
     try {
       const res = await fetch(`/api/staff/orders/${order.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'ready' }),
       })
-      if (!res.ok) { status = res.status; throw res }
+      if (!res.ok) { statusCode = res.status; throw res }
       setRecentlyReady((prev) => [order, ...prev.filter((o) => o.id !== order.id)].slice(0, 5))
       setToast({ message: `Order #${order.order_no} marked ready`, kind: 'ok' })
     } catch (err) {
-      status = status ?? (err instanceof Response ? err.status : null)
+      statusCode = statusCode ?? (err instanceof Response ? err.status : null)
       setHiddenReady((p) => { const n = new Set(p); n.delete(order.id); return n })
-      setToast({ message: `Could not mark order #${order.order_no} ready, try again (${status ?? 'network error'})`, kind: 'bad' })
+      setToast({ message: `Could not mark order #${order.order_no} ready, try again (${statusCode ?? 'network error'})`, kind: 'bad' })
     } finally {
       setReadyFlight((p) => { const n = new Set(p); n.delete(order.id); return n })
     }
@@ -107,19 +118,19 @@ export default function KitchenPage() {
   async function submitUnready(order: Order) {
     setHiddenReady((p) => { const n = new Set(p); n.delete(order.id); return n })
     setReadyFlight((p) => { const n = new Set(p); n.add(order.id); return n })
-    let status: number | null = null
+    let statusCode: number | null = null
     try {
       const res = await fetch(`/api/staff/orders/${order.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'unready' }),
       })
-      if (!res.ok) { status = res.status; throw res }
+      if (!res.ok) { statusCode = res.status; throw res }
       setRecentlyReady((prev) => prev.filter((o) => o.id !== order.id))
       setToast({ message: `Order #${order.order_no} returned to paid`, kind: 'ok' })
     } catch (err) {
-      status = status ?? (err instanceof Response ? err.status : null)
-      setToast({ message: `Could not unready order #${order.order_no}, try again (${status ?? 'network error'})`, kind: 'bad' })
+      statusCode = statusCode ?? (err instanceof Response ? err.status : null)
+      setToast({ message: `Could not unready order #${order.order_no}, try again (${statusCode ?? 'network error'})`, kind: 'bad' })
     } finally {
       setReadyFlight((p) => { const n = new Set(p); n.delete(order.id); return n })
     }
@@ -129,10 +140,20 @@ export default function KitchenPage() {
     const res = await fetch('/api/verify-pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }) })
     if (res.status === 429) { setRateLimited(true); return }
     const data = await res.json()
-    if (data.ok) setAuthed(true); else { setPin(''); setPinError('Wrong PIN') }
+    if (data.ok) setStatus('authed'); else { setPin(''); setPinError('Wrong PIN') }
   }
 
-  if (!authed) {
+  if (status === 'loading') {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)]">
+        <div className="flex flex-col items-center gap-3">
+          <img src="/logo.png" alt="" style={{ width: 52, mixBlendMode: 'multiply' }} />
+          <div className="h-5 w-5 rounded-full border-4 border-[var(--line)] border-t-[var(--primary)] animate-[spin_1s_linear_infinite]" />
+        </div>
+      </main>
+    )
+  }
+  if (status === 'pin') {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)]">
         <div className="w-80 space-y-3 rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 shadow">
@@ -193,6 +214,9 @@ export default function KitchenPage() {
                   <span className={`rounded-full px-3 py-1 text-lg font-semibold ${timerCls}`}>{String(mm).padStart(2, '0')}:{String(ss).padStart(2, '0')}</span>
                 </div>
                 <p className="mt-1 text-xl font-semibold">Table {order.table_no}</p>
+                {order.parent_order_no != null && (
+                  <p className="mt-1 text-xs font-semibold text-[var(--primary)]"><span className="rounded-full border border-[var(--line)] bg-[var(--primary-soft)] px-2.5 py-0.5 mr-2">ADD-ON to</span> #{order.parent_order_no}</p>
+                )}
                 <ul className="mt-4 space-y-3">
                   {order.items.map((item, i) => {
                     const itemAllergens = allergens[item.menuItemId] ?? []

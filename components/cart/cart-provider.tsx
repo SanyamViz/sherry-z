@@ -19,6 +19,7 @@ type CartState = {
   items: CartItem[]
   customerName: string
   customerPhone: string
+  parentOrderId: string | null
 }
 
 type StoredCart = {
@@ -26,6 +27,7 @@ type StoredCart = {
   items: CartItem[]
   customerName: string
   customerPhone: string
+  parentOrderId: string | null
 }
 
 type CartContextValue = CartState & {
@@ -38,6 +40,7 @@ type CartContextValue = CartState & {
   clearCart: () => void
   setCustomerName: (name: string) => void
   setCustomerPhone: (phone: string) => void
+  setParentOrderId: (id: string | null) => void
 }
 
 const CartContext = createContext<CartContextValue | null>(null)
@@ -48,6 +51,7 @@ const initialState: CartState = {
   items: [],
   customerName: '',
   customerPhone: '',
+  parentOrderId: null,
 }
 
 function lineSignature(item: CartItem) {
@@ -71,6 +75,7 @@ function readStorage(): StoredCart | null {
       items: parsed.items,
       customerName: typeof parsed.customerName === 'string' ? parsed.customerName : '',
       customerPhone: typeof parsed.customerPhone === 'string' ? parsed.customerPhone : '',
+      parentOrderId: typeof parsed.parentOrderId === 'string' ? parsed.parentOrderId : null,
     }
   } catch {
     return null
@@ -91,6 +96,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           items: sameTable && stored ? stored.items : [],
           customerName: sameTable && stored ? stored.customerName : '',
           customerPhone: sameTable && stored ? stored.customerPhone : '',
+          parentOrderId: sameTable && stored ? stored.parentOrderId : null,
         }
       }
       if (prev.tableNo === tableNo) return prev
@@ -120,10 +126,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const removeItem = useCallback((index: number) => {
-    setState((prev) => ({
-      ...prev,
-      items: prev.items.filter((_, itemIndex) => itemIndex !== index),
-    }))
+    setState((prev) => {
+      const items = prev.items.filter((_, itemIndex) => itemIndex !== index)
+      return { ...prev, items, parentOrderId: items.length === 0 ? null : prev.parentOrderId }
+    })
   }, [])
 
   const clearCart = useCallback(() => {
@@ -132,6 +138,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       items: [],
       customerName: '',
       customerPhone: '',
+      parentOrderId: null,
     }))
   }, [])
 
@@ -143,6 +150,10 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     setState((prev) => ({ ...prev, customerPhone }))
   }, [])
 
+  const setParentOrderId = useCallback((id: string | null) => {
+    setState((prev) => ({ ...prev, parentOrderId: id }))
+  }, [])
+
   useEffect(() => {
     if (!state.ready || state.tableNo === null) return
     const stored: StoredCart = {
@@ -150,6 +161,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       items: state.items,
       customerName: state.customerName,
       customerPhone: state.customerPhone,
+      parentOrderId: state.parentOrderId,
     }
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
   }, [state])
@@ -171,6 +183,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clearCart,
       setCustomerName,
       setCustomerPhone,
+      setParentOrderId,
     }),
     [
       state,
@@ -183,6 +196,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       clearCart,
       setCustomerName,
       setCustomerPhone,
+      setParentOrderId,
     ],
   )
 

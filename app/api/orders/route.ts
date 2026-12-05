@@ -19,6 +19,15 @@ export async function POST(req: Request) {
     const { data: existing } = await supabase.from('orders').select('id, order_no').eq('idempotency_key', idempotency_key).maybeSingle()
     if (existing) return NextResponse.json(existing)
   }
+
+  let parentOrderId: string | null = null
+  const rawParent = body?.parentOrderId
+  if (typeof rawParent === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(rawParent)) {
+    const { data: parent } = await supabase.from('orders').select('id, table_no, created_at').eq('id', rawParent).maybeSingle()
+    if (parent && parent.table_no === tableNo && new Date(parent.created_at) >= new Date(Date.now() - 3 * 60 * 60 * 1000)) {
+      parentOrderId = rawParent
+    }
+  }
   const ids = [...new Set(lines.map((l: any) => l.menuItemId))]
   console.log('incoming menuItemIds:', lines.map((l: any) => l.menuItemId))
   const { data: menu, error: menuError } = await supabase.from('menu_items').select('*').in('id', ids)
@@ -56,7 +65,7 @@ export async function POST(req: Request) {
   }
 
   const { data, error } = await supabase.from('orders').insert({
-    table_no: tableNo, customer_name, customer_phone, items, total, status: 'pending', idempotency_key,
+    table_no: tableNo, customer_name, customer_phone, items, total, status: 'pending', idempotency_key, parent_order_id: parentOrderId,
   }).select('id, order_no').single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json(data)

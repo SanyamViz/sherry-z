@@ -53,4 +53,6 @@ export type Order = {
   created_at: string
   paid_at: string | null
   ready_at: string | null
+  parent_order_id: string | null
+  parent_order_no: number | null
 }
