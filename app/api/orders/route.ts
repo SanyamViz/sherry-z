@@ -17,6 +17,7 @@ export async function POST(req: Request) {
 
   const supabase = createAdminClient()
   const ids = [...new Set(lines.map((l: any) => l.menuItemId))]
+  console.log('incoming menuItemIds:', lines.map((l: any) => l.menuItemId))
   const { data: menu } = await supabase.from('menu_items').select('*').in('id', ids)
   const menuMap = new Map((menu ?? []).map((m: any) => [m.id, m]))
 
@@ -24,7 +25,8 @@ export async function POST(req: Request) {
   const items: any[] = []
   for (const l of lines) {
     const m = menuMap.get(l.menuItemId)
-    if (!m || !m.available) return NextResponse.json({ error: 'unavailable' }, { status: 400 })
+    if (!m) return NextResponse.json({ error: 'item not found', itemName: l.menuItemId, reason: 'not_found' }, { status: 400 })
+    if (!m.available) return NextResponse.json({ error: `${m.name} is currently unavailable`, itemName: m.name, reason: 'unavailable' }, { status: 400 })
     const qty = Number(l.qty)
     if (!Number.isInteger(qty) || qty < 1 || qty > 20) return NextResponse.json({ error: 'bad qty' }, { status: 400 })
     let unit = Number(m.price)

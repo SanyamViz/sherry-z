@@ -60,7 +60,23 @@ export function CartSheet({
         body: JSON.stringify({ table_no: tableNo, customer_name: name, customer_phone: phone, items }),
       })
       const data = await res.json()
-      if (!res.ok) throw new Error(data.error || 'Could not place the order')
+      if (!res.ok) {
+        if (data.reason === 'not_found') {
+          const notFound = new Set(data.itemName ? [data.itemName] : [])
+          // remove all not found items
+          const toRemove: number[] = []
+          items.forEach((it, idx) => { if (notFound.has(it.menuItemId)) toRemove.push(idx) })
+          // if server only reports one, remove by id match; fallback remove none
+          toRemove.sort((a, b) => b - a).forEach((idx) => removeItem(idx))
+          setFormError('Some items were removed because the menu changed')
+          return
+        }
+        if (data.reason === 'unavailable') {
+          setFormError(`${data.itemName} is currently unavailable`)
+          return
+        }
+        throw new Error(data.error || 'Could not place the order')
+      }
       clearCart()
       router.push(`/order/${data.id}`)
       onClose()
@@ -140,9 +156,15 @@ export function CartSheet({
                 <div className="flex items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => setQty(index, item.qty - 1)}
-                    disabled={item.qty <= 1}
-                    className="flex size-8 items-center justify-center rounded-full bg-white text-lg disabled:text-[#d9c7b8]"
+                    onClick={() => {
+                      if (item.qty <= 1) {
+                        removeItem(index)
+                        if (items.length <= 1) onClose()
+                      } else {
+                        setQty(index, item.qty - 1)
+                      }
+                    }}
+                    className="flex size-8 items-center justify-center rounded-full bg-white text-lg"
                     aria-label={`Decrease ${item.name}`}
                   >
                     −
