@@ -14,7 +14,7 @@ export function CategoryTabs({
   if (categories.length === 0) return null
 
   return (
-    <div className="sticky top-14 z-20 border-b border-[var(--line)] px-4 py-2" style={{ backgroundColor: 'rgba(237,241,245,0.72)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
+    <div className="sticky top-14 z-20 border-b border-[var(--line)] px-4 py-2" style={{ backgroundColor: 'rgba(237,241,245,0.45)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
       <div className="flex gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {categories.map((category) => {
           const selected = category === active
