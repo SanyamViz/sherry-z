@@ -144,7 +144,7 @@ export default function CounterPage() {
       </header>
 
       {counterToast && (
-        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-3 text-white shadow-lg ${counterToast.kind === 'bad' ? 'bg-[var(--danger)]' : 'bg-[var(--ok)']}`}>
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-3 text-white shadow-lg ${counterToast.kind === 'bad' ? 'bg-[var(--danger)]' : 'bg-[var(--ok)]'}`}>
           {counterToast.message}
         </div>
       )}

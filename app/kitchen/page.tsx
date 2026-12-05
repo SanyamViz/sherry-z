@@ -47,7 +47,7 @@ export default function KitchenPage() {
         if (cancelled) return
         if (!res.ok) { setFailCount((c) => c + 1); return }
         setFailCount(0); setLastUpdated(Date.now())
-        const data = await res.json()
+        const data = (await res.json()) as Order[]
         setOrders(data.filter((o) => !hiddenReadyRef.current.has(o.id)))
         hiddenReadyRef.current = new Set([...hiddenReadyRef.current].filter((id) => data.some((o) => o.id === id)))
       } catch { setFailCount((c) => c + 1) }
@@ -165,7 +165,7 @@ export default function KitchenPage() {
       </header>
 
       {toast && (
-        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-3 text-white shadow-lg ${toast.kind === 'bad' ? 'bg-[var(--danger)]' : 'bg-[var(--ok)']}`}>
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-3 text-white shadow-lg ${toast.kind === 'bad' ? 'bg-[var(--danger)]' : 'bg-[var(--ok)]'}`}>
           {toast.message}
         </div>
       )}
