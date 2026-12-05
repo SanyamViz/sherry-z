@@ -19,7 +19,7 @@ export function ItemCard({ item, onAdd, inCart }: { item: MenuItem; onAdd: (item
         {item.photo_url ? (
           <Image src={item.photo_url} alt={item.name} fill sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw" className="object-cover" />
         ) : (
-          <Image src={`/menu/categories/${item.category.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,'-')}.webp`} alt={item.name} fill sizes="(max-width:640px) 50vw, (max-width:1024px) 33vw, 25vw" className="object-cover" onError={(e)=>{(e.target as any).src='/logo.png'}} />
+          <Image src="/logo.png" alt="" width={64} height={64} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.14] mix-blend-multiply" style={{ width: '40%', height: 'auto' }} />
         )}
         <span className="absolute bottom-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-[var(--primary)] text-white text-xl">+</span>
         {inCart ? <span className="absolute top-2 right-2 rounded-full bg-[var(--accent)] px-2 py-0.5 text-xs text-white">{inCart}</span> : null}
