@@ -30,6 +30,7 @@ export type CartItem = {
   menuItemId: string
   name: string
   category?: string
+  photo_url?: string | null
   size?: string
   addons: MenuAddon[]
   onion: 'with' | 'without' | null
