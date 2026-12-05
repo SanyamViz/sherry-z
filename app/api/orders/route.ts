@@ -1,0 +1,53 @@
+import { NextResponse } from 'next/server'
+import { createAdminClient } from '@/lib/supabase-admin'
+
+export async function POST(req: Request) {
+  const body = await req.json().catch(() => ({}))
+  const table_no = Number(body?.table_no)
+  const customer_name = String(body?.customer_name ?? '').trim()
+  const customer_phone = String(body?.customer_phone ?? '').trim()
+  const lines = Array.isArray(body?.items) ? body.items : []
+
+  if (!Number.isInteger(table_no) || table_no < 1 || table_no > 12) return NextResponse.json({ error: 'bad table' }, { status: 400 })
+  if (customer_name.length < 1 || customer_name.length > 40) return NextResponse.json({ error: 'bad name' }, { status: 400 })
+  if (!/^\d{10}$/.test(customer_phone)) return NextResponse.json({ error: 'bad phone' }, { status: 400 })
+  if (lines.length === 0 || lines.length > 30) return NextResponse.json({ error: 'bad lines' }, { status: 400 })
+
+  const supabase = createAdminClient()
+  const ids = [...new Set(lines.map((l: any) => l.menuItemId))]
+  const { data: menu } = await supabase.from('menu_items').select('*').in('id', ids)
+  const menuMap = new Map((menu ?? []).map((m: any) => [m.id, m]))
+
+  let total = 0
+  const items: any[] = []
+  for (const l of lines) {
+    const m = menuMap.get(l.menuItemId)
+    if (!m || !m.available) return NextResponse.json({ error: 'unavailable' }, { status: 400 })
+    const qty = Number(l.qty)
+    if (!Number.isInteger(qty) || qty < 1 || qty > 20) return NextResponse.json({ error: 'bad qty' }, { status: 400 })
+    let unit = Number(m.price)
+    if (Array.isArray(m.sizes) && m.sizes.length > 0) {
+      const size = m.sizes.find((s: any) => s.name === l.size)
+      if (!size) return NextResponse.json({ error: 'bad size' }, { status: 400 })
+      unit = Number(size.price)
+    }
+    const addons = Array.isArray(l.addons) ? l.addons : []
+    const selectedAddons: any[] = []
+    for (const a of addons) {
+      const ad = (m.addons ?? []).find((x: any) => x.name === a)
+      if (!ad) return NextResponse.json({ error: 'bad addon' }, { status: 400 })
+      unit += Number(ad.price)
+      selectedAddons.push({ name: ad.name, price: ad.price })
+    }
+    const onion = m.onion_optional ? (l.onion === 'without' ? 'without' : 'with') : null
+    const note = l.note ? String(l.note).trim() : undefined
+    total += unit * qty
+    items.push({ menuItemId: m.id, name: m.name, size: m.sizes?.length ? l.size : undefined, addons: selectedAddons, onion, note, qty, unitPrice: unit })
+  }
+
+  const { data, error } = await supabase.from('orders').insert({
+    table_no, customer_name, customer_phone, items, total, status: 'pending',
+  }).select('id, order_no').single()
+  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  return NextResponse.json(data)
+}

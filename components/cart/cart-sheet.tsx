@@ -54,17 +54,17 @@ export function CartSheet({
 
     setSubmitting(true)
     try {
-      const order = await placeOrder({
-        tableNo,
-        customerName: name,
-        customerPhone: phone,
-        items,
-        total,
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tableNo, customerName: name, customerPhone: phone, items }),
       })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Could not place the order')
       clearCart()
-      router.push(`/order/${order.id}`)
+      router.push(`/order/${data.id}`)
       onClose()
-    } catch (error) {
+     } catch (error) {
       setFormError(error instanceof Error ? error.message : 'Could not place the order')
     } finally {
       setSubmitting(false)

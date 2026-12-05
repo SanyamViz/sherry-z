@@ -1,0 +1,24 @@
+import { NextResponse } from 'next/server'
+import { requireStaff } from '@/lib/staff-auth'
+import { createAdminClient } from '@/lib/supabase-admin'
+
+const TRANSITIONS: Record<string, string[]> = {
+  pending: ['paid', 'cancelled'],
+  paid: ['ready', 'cancelled'],
+}
+
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
+  if (!requireStaff(req)) return NextResponse.json({ error: 'unauthorized' }, { status: 401 })
+  const { id } = await params
+  const body = await req.json().catch(() => ({}))
+  const action = body?.action
+  const supabase = createAdminClient()
+  const { data: order } = await supabase.from('orders').select('status').eq('id', id).single()
+  if (!order) return NextResponse.json({ error: 'not found' }, { status: 404 })
+  if (!TRANSITIONS[order.status]?.includes(action)) return NextResponse.json({ error: 'invalid transition' }, { status: 400 })
+  const patch: any = { status: action }
+  if (action === 'paid') patch.paid_at = new Date().toISOString()
+  if (action === 'ready') patch.ready_at = new Date().toISOString()
+  await supabase.from('orders').update(patch).eq('id', id)
+  return NextResponse.json({ ok: true })
+}

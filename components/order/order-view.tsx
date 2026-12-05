@@ -24,27 +24,16 @@ export function OrderView({ id }: { id: string }) {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!id || !supabase) return
+    if (!id) return
     let cancelled = false
-    supabase
-      .from('orders')
-      .select('*')
-      .eq('id', id)
-      .single()
-      .then(({ data, error }) => {
+    async function load() {
+      try {
+        const res = await fetch(`/api/orders/${id}`)
+        const data = await res.json()
         if (cancelled) return
-        if (error) setError(error.message)
-        else setOrder(data as OrderRow)
-      })
-
-    const channel = supabase
-      .channel(`order-${id}`)
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${id}` },
-        (payload) => {
-          setOrder(payload.new as OrderRow)
-          if ((payload.new as OrderRow).status === 'ready') {
+        if (!res.ok) { setError(data.error || 'not found'); return }
+        setOrder((prev) => {
+          if (prev?.status !== 'ready' && data.status === 'ready') {
             try { navigator.vibrate?.(200) } catch {}
             try {
               const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
@@ -58,14 +47,13 @@ export function OrderView({ id }: { id: string }) {
               osc.stop(ctx.currentTime + 0.3)
             } catch {}
           }
-        },
-      )
-      .subscribe()
-
-    return () => {
-      cancelled = true
-      supabase!.removeChannel(channel)
+          return data
+        })
+      } catch {}
     }
+    load()
+    const t = setInterval(load, 3000)
+    return () => { cancelled = true; clearInterval(t) }
   }, [id])
 
   if (error) return <main className="p-6 text-red-600">{error}</main>
