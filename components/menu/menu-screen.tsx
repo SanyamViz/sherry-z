@@ -171,7 +171,7 @@ export function MenuScreen({ table }: { table: string }) {
                   <h2 className="mb-3 text-sm font-semibold tracking-wide text-[#8a6f60] uppercase">
                     {group.category}
                   </h2>
-                  <div className="space-y-3">
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                     {group.items.map((item) => (
                       <ItemCard key={item.id} item={item} onAdd={setSelected} />
                     ))}
