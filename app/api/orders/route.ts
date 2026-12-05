@@ -18,7 +18,10 @@ export async function POST(req: Request) {
   const supabase = createAdminClient()
   const ids = [...new Set(lines.map((l: any) => l.menuItemId))]
   console.log('incoming menuItemIds:', lines.map((l: any) => l.menuItemId))
-  const { data: menu } = await supabase.from('menu_items').select('*').in('id', ids)
+  const { data: menu, error: menuError } = await supabase.from('menu_items').select('*').in('id', ids)
+  console.log('menu query error:', menuError)
+  console.log('menu rows returned:', menu?.length ?? 0)
+  if (menuError) return NextResponse.json({ error: 'menu lookup failed', detail: menuError.message }, { status: 500 })
   const menuMap = new Map((menu ?? []).map((m: any) => [m.id, m]))
 
   let total = 0
