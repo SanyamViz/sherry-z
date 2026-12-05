@@ -12,7 +12,7 @@ const files = fs.readdirSync(IN).filter(f => /\.(jpe?g|png|webp)$/i.test(f))
 const found = new Set()
 for (const f of files) {
   const base = path.basename(f, path.extname(f))
-  const slug = base.toLowerCase().replace(/[^a-z0-9 ]/g,'').trim().replace(/\s+/g,'-')
+  const slug = base.toLowerCase().trim().replace(/\s+/g,'-')
   if (!SLUGS.includes(slug)) {
     // closest
     let best = SLUGS[0], bestD = 999
@@ -31,3 +31,5 @@ for (const f of files) {
 }
 console.log('Photos present:')
 for (const s of SLUGS) console.log(s, found.has(s) ? 'YES' : 'MISSING')
+
+
