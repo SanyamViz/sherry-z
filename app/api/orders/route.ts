@@ -10,12 +10,15 @@ export async function POST(req: Request) {
   const customer_name = String(body?.customer_name ?? '').trim()
   const customer_phone = String(body?.customer_phone ?? '').trim()
   const lines = Array.isArray(body?.items) ? body.items : []
-
-  if (customer_name.length < 1 || customer_name.length > 40) return NextResponse.json({ error: 'bad name' }, { status: 400 })
   if (!/^\d{10}$/.test(customer_phone)) return NextResponse.json({ error: 'bad phone' }, { status: 400 })
   if (lines.length === 0 || lines.length > 30) return NextResponse.json({ error: 'bad lines' }, { status: 400 })
 
   const supabase = createAdminClient()
+  const idempotency_key = body?.idempotency_key ? String(body.idempotency_key) : null
+  if (idempotency_key) {
+    const { data: existing } = await supabase.from('orders').select('id, order_no').eq('idempotency_key', idempotency_key).maybeSingle()
+    if (existing) return NextResponse.json(existing)
+  }
   const ids = [...new Set(lines.map((l: any) => l.menuItemId))]
   console.log('incoming menuItemIds:', lines.map((l: any) => l.menuItemId))
   const { data: menu, error: menuError } = await supabase.from('menu_items').select('*').in('id', ids)
@@ -53,7 +56,7 @@ export async function POST(req: Request) {
   }
 
   const { data, error } = await supabase.from('orders').insert({
-    table_no: tableNo, customer_name, customer_phone, items, total, status: 'pending',
+    table_no: tableNo, customer_name, customer_phone, items, total, status: 'pending', idempotency_key,
   }).select('id, order_no').single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json(data)

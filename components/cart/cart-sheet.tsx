@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useCart } from '@/components/cart/cart-provider'
 import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { formatRupees } from '@/lib/money'
@@ -31,6 +31,18 @@ export function CartSheet({
     setCustomerPhone,
     clearCart,
   } = useCart()
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('sherryz-customer')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed.name) setCustomerName(parsed.name)
+        if (parsed.phone) setCustomerPhone(parsed.phone)
+      }
+    } catch {}
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [idempotencyKey] = useState(() => crypto.randomUUID())
   const [nameError, setNameError] = useState('')
   const [phoneError, setPhoneError] = useState('')
   const [formError, setFormError] = useState('')
@@ -57,7 +69,7 @@ export function CartSheet({
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ table_no: tableNo, customer_name: name, customer_phone: phone, items }),
+        body: JSON.stringify({ table_no: tableNo, customer_name: name, customer_phone: phone, items, idempotency_key: idempotencyKey }),
       })
       const data = await res.json()
       if (!res.ok) {
@@ -78,6 +90,7 @@ export function CartSheet({
         throw new Error(data.error || 'Could not place the order')
       }
       clearCart()
+      try { localStorage.setItem('sherryz-customer', JSON.stringify({ name, phone })) } catch {}
       router.push(`/order/${data.id}`)
       onClose()
      } catch (error) {

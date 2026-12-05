@@ -9,6 +9,9 @@ export default function CounterPage() {
   const [pin, setPin] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
   const [paid, setPaid] = useState<Order[]>([])
+  const [soundEnabled, setSoundEnabled] = useState(false)
+  useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
+  function toggleSound() { const v = !soundEnabled; setSoundEnabled(v); localStorage.setItem('soundEnabled', v ? '1' : '0') }
 
   useEffect(() => {
     fetch('/api/staff/orders?status=pending').then((r) => { if (r.ok) setAuthed(true) })
@@ -26,7 +29,7 @@ export default function CounterPage() {
       if (p.ok) {
         const data = await p.json()
         setOrders((prev) => {
-          if (data.length > prev.length) {
+          if (data.length > prev.length && soundEnabled) {
             try {
               const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
               const osc = ctx.createOscillator()
@@ -77,6 +80,7 @@ export default function CounterPage() {
   return (
     <main className="min-h-dvh bg-[#f3eadf] p-4">
       <h1 className="font-serif text-2xl">Counter</h1>
+      <button onClick={toggleSound} className="mt-2 text-sm text-[#8a6f60]">Enable sound: {soundEnabled ? 'On' : 'Off'}</button>
       <div className="mt-4 grid gap-4 md:grid-cols-2">
         {orders.map((order) => (
           <div key={order.id} className="rounded-2xl bg-white p-4 shadow">

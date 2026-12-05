@@ -9,7 +9,11 @@ export default function KitchenPage() {
   const [pin, setPin] = useState('')
   const [orders, setOrders] = useState<Order[]>([])
   const [allergens, setAllergens] = useState<Record<string, string[]>>({})
+  const [soundEnabled, setSoundEnabled] = useState(false)
+  useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
+  function toggleSound() { const v = !soundEnabled; setSoundEnabled(v); localStorage.setItem('soundEnabled', v ? '1' : '0') }
   const [now, setNow] = useState(0)
+  const [prevCount, setPrevCount] = useState(0)
 
   useEffect(() => { setNow(Date.now()) }, [])
 
@@ -31,7 +35,19 @@ export default function KitchenPage() {
     async function load() {
       const res = await fetch('/api/staff/orders?status=paid')
       if (cancelled || !res.ok) return
-      setOrders(await res.json())
+      const data = await res.json()
+      if (data.length > prevCount && soundEnabled) {
+        try {
+          const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
+          const osc = ctx.createOscillator()
+          const gain = ctx.createGain()
+          osc.connect(gain); gain.connect(ctx.destination)
+          osc.frequency.value = 660; gain.gain.value = 0.2
+          osc.start(); osc.stop(ctx.currentTime + 0.2)
+        } catch {}
+      }
+      setPrevCount(data.length)
+      setOrders(data)
     }
     load()
     const t = setInterval(load, 2000)
@@ -70,6 +86,7 @@ export default function KitchenPage() {
   return (
     <main className="min-h-dvh bg-zinc-900 p-4 text-white">
       <h1 className="text-3xl font-bold">Kitchen</h1>
+      <button onClick={toggleSound} className="mt-2 text-sm text-zinc-400">Enable sound: {soundEnabled ? 'On' : 'Off'}</button>
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {orders.map((order) => {
           const base = order.paid_at ?? order.created_at

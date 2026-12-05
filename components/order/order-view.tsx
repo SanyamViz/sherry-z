@@ -31,24 +31,9 @@ export function OrderView({ id }: { id: string }) {
         const res = await fetch(`/api/orders/${id}`)
         const data = await res.json()
         if (cancelled) return
-        if (!res.ok) { setError(data.error || 'not found'); return }
-        setOrder((prev) => {
-          if (prev?.status !== 'ready' && data.status === 'ready') {
-            try { navigator.vibrate?.(200) } catch {}
-            try {
-              const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-              const osc = ctx.createOscillator()
-              const gain = ctx.createGain()
-              osc.connect(gain)
-              gain.connect(ctx.destination)
-              osc.frequency.value = 880
-              gain.gain.value = 0.2
-              osc.start()
-              osc.stop(ctx.currentTime + 0.3)
-            } catch {}
-          }
-          return data
-        })
+        if (!res.ok) { setError(data.error || 'Order not found'); return }
+        setOrder(data)
+        if (data.status === 'ready' || data.status === 'cancelled') clearInterval(t)
       } catch {}
     }
     load()
@@ -89,7 +74,11 @@ export function OrderView({ id }: { id: string }) {
         ))}
       </ol>
 
-      {order.status === 'pending' ? (
+      {order.status === 'cancelled' ? (
+        <p className="mt-6 rounded-2xl bg-red-100 p-4 text-sm text-red-700">
+          This order was cancelled, please contact the counter.
+        </p>
+      ) : order.status === 'pending' ? (
         <p className="mt-6 rounded-2xl bg-white p-4 text-sm text-[#7a3b28]">
           Please pay at the counter and tell them your order number.
         </p>

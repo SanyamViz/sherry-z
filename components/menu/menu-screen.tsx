@@ -20,7 +20,8 @@ import { fetchAvailableMenu } from '@/lib/menu'
 import type { MenuItem } from '@/lib/types'
 
 function parseTable(table: string) {
-  return /^[1-9]\d*$/.test(table) ? Number(table) : null
+  const n = Number(table)
+  return Number.isInteger(n) && n >= 1 && n <= 12 ? n : null
 }
 
 export function MenuScreen({ table }: { table: string }) {
