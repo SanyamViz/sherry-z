@@ -12,7 +12,7 @@ export async function GET(req: Request) {
     .select('id,name,category,description,price,is_veg,photo_url,allergens,sizes,addons,onion_optional,available,sort_order,is_bestseller')
     .order('sort_order', { ascending: true })
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
 
   return NextResponse.json(data ?? [])
 }

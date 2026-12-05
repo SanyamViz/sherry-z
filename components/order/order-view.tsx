@@ -15,13 +15,11 @@ type OrderRow = Order & {
 const STEPS = [
   { key: 'pending', label: 'Pay at counter' },
   { key: 'paid', label: 'Preparing' },
-  { key: 'ready', label: 'Ready' },
   { key: 'served', label: 'Served' },
 ] as const
 
 function stepIndex(status: Order['status']) {
-  if (status === 'served') return 3
-  if (status === 'ready') return 2
+  if (status === 'served' || status === 'ready') return 2
   if (status === 'paid') return 1
   return 0
 }
@@ -29,8 +27,8 @@ function stepIndex(status: Order['status']) {
 const MESSAGES: Record<string, string> = {
   pending: 'Please pay at the counter and mention your order number',
   paid: 'Your order is being prepared',
-  ready: 'Your order is ready, it will be served at your table soon',
-  served: 'Enjoy your meal',
+  ready: 'Your order is served. Enjoy your meal!',
+  served: 'Your order is served. Enjoy your meal!',
 }
 
 export function OrderView({ id }: { id: string }) {
@@ -67,7 +65,7 @@ export function OrderView({ id }: { id: string }) {
         if (cancelled) return
         if (!res.ok) { setError(data.error || 'Order not found'); return }
         setOrder(data)
-        if (data.status === 'served' || data.status === 'cancelled') {
+        if (data.status === 'ready' || data.status === 'served' || data.status === 'cancelled') {
           if (intervalId) clearInterval(intervalId)
         }
       } catch {}
@@ -187,7 +185,8 @@ if (error) {
 
       {(() => {
         const wifi = (order as any).wifi as { name: string; password: string } | null | undefined
-        if (order.status === 'pending') {
+        const showWifi = ['paid', 'ready', 'served'].includes(order.status)
+        if (!showWifi) {
           return (
             <div className="mt-6 rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-4 text-center text-[var(--muted)]">
               WiFi password unlocks once your payment is confirmed

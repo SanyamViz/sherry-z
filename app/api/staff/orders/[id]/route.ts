@@ -31,6 +31,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (action === 'ready') patch.ready_at = new Date().toISOString()
     if (action === 'served') patch.served_at = new Date().toISOString()
   }
-  await supabase.from('orders').update(patch).eq('id', id)
+  const { error: updateError } = await supabase.from('orders').update(patch).eq('id', id)
+  if (updateError) return NextResponse.json({ error: updateError.message, code: updateError.code }, { status: 500 })
   return NextResponse.json({ ok: true })
 }

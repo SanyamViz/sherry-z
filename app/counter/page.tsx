@@ -296,12 +296,6 @@ export default function CounterPage() {
           ) : (
             <div className="space-y-4">
               {ready.map((order) => {
-                const base = order.ready_at ?? order.created_at
-                const ms = now - new Date(base).getTime()
-                const mins = ms / 60000
-                const mm = String(Math.floor(ms / 60000)).padStart(2, '0')
-                const ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')
-                const timerCls = mins >= 6 ? 'text-[var(--danger)]' : mins >= 3 ? 'text-[var(--warn)]' : 'text-[var(--muted)]'
                 const summary = order.items.map((i) => `${i.qty}× ${i.name}`).join(' · ')
                 return (
                   <div key={order.id} className={`rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-4 ${highlight.has(order.id) ? 'bg-[var(--primary-soft)]' : ''}`} style={{ transition: 'background-color 2s' }}>
@@ -310,7 +304,6 @@ export default function CounterPage() {
                       <span className="rounded-full bg-[var(--primary)] px-4 py-1.5 text-lg font-semibold text-white">Table {order.table_no}</span>
                     </div>
                     <p className="mt-1 text-sm text-[var(--muted)]">{summary}</p>
-                    <p className={`mt-1 text-sm font-semibold ${timerCls}`}>{mm}:{ss}</p>
                     <button disabled={counterFlight.has(order.id)} onClick={() => updateStatus(order, 'served')} className="mt-3 h-14 w-full rounded-[16px] bg-[var(--ok)] text-lg font-bold text-white disabled:opacity-60">Served</button>
                   </div>
                 )

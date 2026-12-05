@@ -20,7 +20,7 @@ export async function GET(req: Request) {
     .eq('status', 'pending')
     .lt('created_at', expiryThreshold)
 
-  if (pendingError) throw new Error(pendingError.message)
+  if (pendingError) return NextResponse.json({ error: pendingError.message, code: pendingError.code }, { status: 500 })
 
   const { error: paidError, count: servedCount } = await supabase
     .from('orders')
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
     .in('status', ['paid', 'ready'])
     .lt('created_at', twelveHoursAgo)
 
-  if (paidError) throw new Error(paidError.message)
+  if (paidError) return NextResponse.json({ error: paidError.message, code: paidError.code }, { status: 500 })
 
   return NextResponse.json({ expired: expiredCount ?? 0, served: servedCount ?? 0 })
 }

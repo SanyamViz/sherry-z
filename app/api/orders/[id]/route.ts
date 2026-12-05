@@ -18,7 +18,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   let wifi: { name: string; password: string } | null = null
   const showWifi = ['paid', 'ready', 'served'].includes(data.status)
   if (showWifi) {
-    const { data: settings } = await supabase.from('settings').select('key, value').in('key', ['wifi_name', 'wifi_password'])
+    const { data: settings, error: settingsError } = await supabase.from('settings').select('key, value').in('key', ['wifi_name', 'wifi_password'])
+    if (settingsError) return NextResponse.json({ error: settingsError.message, code: settingsError.code }, { status: 500 })
     const settingsMap = Object.fromEntries((settings ?? []).map((s) => [s.key, s.value]))
     if (settingsMap.wifi_name) {
       wifi = { name: settingsMap.wifi_name, password: settingsMap.wifi_password ?? '' }

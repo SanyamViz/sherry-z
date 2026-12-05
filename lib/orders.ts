@@ -27,7 +27,11 @@ export async function placeOrder(input: {
     .select('id, order_no')
     .single()
 
-  if (error) throw new Error(error.message)
+  if (error) {
+    const err = new Error(error.message) as Error & { code?: string }
+    err.code = error.code
+    throw err
+  }
 
   return data as { id: string; order_no: number | null }
 }
@@ -40,5 +44,9 @@ export async function expireStaleOrders() {
     .update({ status: 'cancelled', cancel_reason: 'expired' })
     .eq('status', 'pending')
     .lt('created_at', expiryThreshold)
-  if (error) throw new Error(error.message)
+  if (error) {
+    const err = new Error(error.message) as Error & { code?: string }
+    err.code = error.code
+    throw err
+  }
 }

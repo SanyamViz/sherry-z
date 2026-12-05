@@ -35,7 +35,7 @@ export async function POST(req: Request) {
   const { data: menu, error: menuError } = await supabase.from('menu_items').select('*').in('id', ids)
   console.log('menu query error:', menuError)
   console.log('menu rows returned:', menu?.length ?? 0)
-  if (menuError) return NextResponse.json({ error: 'menu lookup failed', detail: menuError.message }, { status: 500 })
+  if (menuError) return NextResponse.json({ error: 'menu lookup failed', detail: menuError.message, code: menuError.code }, { status: 500 })
   const menuMap = new Map((menu ?? []).map((m: any) => [m.id, m]))
 
   let total = 0
@@ -74,6 +74,6 @@ export async function POST(req: Request) {
   const { data, error } = await supabase.from('orders').insert({
     table_no: tableNo, customer_name, customer_phone, items, total, status: 'pending', idempotency_key, parent_order_id: parentOrderId,
   }).select('id, order_no').single()
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
   return NextResponse.json(data)
 }

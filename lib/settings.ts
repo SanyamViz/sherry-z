@@ -55,7 +55,11 @@ function validateSettings(input: Partial<Settings>): { ok: true; data: Partial<S
 export async function getSettings(): Promise<Settings> {
   const supabase = createAdminClient()
   const { data, error } = await supabase.from('settings').select('key, value')
-  if (error) throw new Error(error.message)
+  if (error) {
+    const err = new Error(error.message) as Error & { code?: string }
+    err.code = error.code
+    throw err
+  }
 
   const settings = { ...DEFAULTS }
   for (const row of data ?? []) {
@@ -77,7 +81,11 @@ export async function updateSettings(input: Partial<Settings>): Promise<Settings
   )
   const results = await Promise.all(updates)
   for (const result of results) {
-    if (result.error) throw new Error(result.error.message)
+    if (result.error) {
+      const err = new Error(result.error.message) as Error & { code?: string }
+      err.code = result.error.code
+      throw err
+    }
   }
   return getSettings()
 }

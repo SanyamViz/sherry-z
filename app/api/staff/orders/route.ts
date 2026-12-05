@@ -10,13 +10,15 @@ export async function GET(req: Request) {
   const url = new URL(req.url)
   const status = url.searchParams.get('status') || 'pending'
   const supabase = createAdminClient()
-  const { data } = await supabase.from('orders').select('*').eq('status', status).order('created_at', { ascending: false })
+  const { data, error } = await supabase.from('orders').select('*').eq('status', status).order('created_at', { ascending: false })
+  if (error) return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
   const rows = data ?? []
 
   let parentOrderNo: Record<string, number | null> = {}
   const parentIds = [...new Set(rows.map((o) => o.parent_order_id).filter(Boolean))]
   if (parentIds.length) {
-    const { data: parents } = await supabase.from('orders').select('id, order_no').in('id', parentIds)
+    const { data: parents, error: parentError } = await supabase.from('orders').select('id, order_no').in('id', parentIds)
+    if (parentError) return NextResponse.json({ error: parentError.message, code: parentError.code }, { status: 500 })
     parentOrderNo = Object.fromEntries((parents ?? []).map((p) => [p.id, p.order_no]))
   }
 

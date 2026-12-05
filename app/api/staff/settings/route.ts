@@ -2,6 +2,8 @@ import { NextResponse } from 'next/server'
 import { requireStaff, staffAuthErrorResponse } from '@/lib/staff-auth'
 import { getSettings, updateSettings } from '@/lib/settings'
 
+type SupabaseError = Error & { code?: string }
+
 export async function GET(req: Request) {
   const denied = staffAuthErrorResponse(requireStaff(req))
   if (denied) return denied
@@ -9,7 +11,8 @@ export async function GET(req: Request) {
     const settings = await getSettings()
     return NextResponse.json(settings)
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed to load settings' }, { status: 500 })
+    const err = e as SupabaseError
+    return NextResponse.json({ error: err.message || 'Failed to load settings', code: err.code }, { status: 500 })
   }
 }
 
@@ -21,6 +24,7 @@ export async function PUT(req: Request) {
     const settings = await updateSettings(body)
     return NextResponse.json(settings)
   } catch (e) {
-    return NextResponse.json({ error: e instanceof Error ? e.message : 'Failed to save settings' }, { status: 400 })
+    const err = e as SupabaseError
+    return NextResponse.json({ error: err.message || 'Failed to save settings', code: err.code }, { status: 400 })
   }
 }
