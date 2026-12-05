@@ -47,7 +47,9 @@ export function OrderView({ id }: { id: string }) {
   const current = stepIndex(order.status)
 
   return (
-    <main className="mx-auto min-h-dvh max-w-lg bg-[#f3eadf] px-4 py-8 text-[#3f2a22]">
+    <main className="mx-auto min-h-dvh max-w-lg bg-[var(--bg)] px-4 py-8 text-[var(--ink)]">
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ backgroundImage: 'url(/bg.webp)', backgroundSize: 'cover', backgroundPosition: 'center', filter: 'grayscale(1) blur(3px)', opacity: 0.07 }} />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ background: 'linear-gradient(to bottom, var(--bg) 0%, transparent 35%)' }} />
       <p className="font-serif text-2xl">Sherry&apos;z</p>
       <h1 className="mt-4 text-4xl font-bold">#{order.order_no ?? order.id.slice(0, 6)}</h1>
       <p className="mt-1 text-sm text-[#8a6f60]">Table {order.table_no}</p>

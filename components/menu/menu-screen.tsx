@@ -95,6 +95,8 @@ export function MenuScreen({ table }: { table: string }) {
 
   return (
     <main className={`mx-auto min-h-dvh w-full max-w-[560px] bg-[var(--bg)] px-4 text-[var(--ink)] ${count > 0 ? 'pb-28' : 'pb-8'}`}>
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ backgroundImage: 'url(/bg.webp)', backgroundSize: 'cover', backgroundPosition: 'center', filter: 'grayscale(1) blur(3px)', opacity: 0.07 }} />
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ background: 'linear-gradient(to bottom, var(--bg) 0%, transparent 35%)' }} />
       <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--bg)]">
         <div className="flex items-center justify-between py-3">
           <Image src="/logo.png" alt="Sherry'z" width={120} height={52} priority style={{ mixBlendMode: 'multiply', height: 52, width: 'auto' }} />
