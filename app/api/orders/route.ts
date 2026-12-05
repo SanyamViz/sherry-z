@@ -53,8 +53,13 @@ export async function POST(req: Request) {
     const addons = Array.isArray(l.addons) ? l.addons : []
     const selectedAddons: any[] = []
     for (const a of addons) {
-      const ad = (m.addons ?? []).find((x: any) => x.name === a)
-      if (!ad) return NextResponse.json({ error: 'bad addon' }, { status: 400 })
+      const wanted = String(typeof a === 'string' ? a : a?.name ?? '').trim()
+      const wantedLower = wanted.toLowerCase()
+      const ad = (m.addons ?? []).find((x: any) => String(x.name).trim().toLowerCase() === wantedLower)
+      if (!ad) {
+        console.log('[orders] bad addon', { itemName: m.name, addon: wanted, received: a, menuAddons: m.addons })
+        return NextResponse.json({ error: 'bad addon', itemName: m.name, addon: wanted }, { status: 400 })
+      }
       unit += Number(ad.price)
       selectedAddons.push({ name: ad.name, price: ad.price })
     }
