@@ -5,6 +5,7 @@ import { createAdminClient } from '@/lib/supabase-admin'
 const TRANSITIONS: Record<string, string[]> = {
   pending: ['paid', 'cancelled'],
   paid: ['ready', 'cancelled'],
+  ready: ['unready'],
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -15,10 +16,18 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
   const supabase = createAdminClient()
   const { data: order } = await supabase.from('orders').select('status').eq('id', id).single()
   if (!order) return NextResponse.json({ error: 'not found' }, { status: 404 })
-  if (!TRANSITIONS[order.status]?.includes(action)) return NextResponse.json({ error: 'invalid transition' }, { status: 400 })
-  const patch: any = { status: action }
-  if (action === 'paid') patch.paid_at = new Date().toISOString()
-  if (action === 'ready') patch.ready_at = new Date().toISOString()
+  const patch: any = {}
+  if (action === 'unready') {
+    if (order.status !== 'ready') return NextResponse.json({ error: 'invalid transition' }, { status: 400 })
+    patch.status = 'paid'
+    patch.ready_at = null
+  } else if (!TRANSITIONS[order.status]?.includes(action)) {
+    return NextResponse.json({ error: 'invalid transition' }, { status: 400 })
+  } else {
+    patch.status = action
+    if (action === 'paid') patch.paid_at = new Date().toISOString()
+    if (action === 'ready') patch.ready_at = new Date().toISOString()
+  }
   await supabase.from('orders').update(patch).eq('id', id)
   return NextResponse.json({ ok: true })
 }

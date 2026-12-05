@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Order } from '@/lib/types'
 import { fetchAvailableMenu } from '@/lib/menu'
 
@@ -13,9 +13,16 @@ export default function KitchenPage() {
   const [allergens, setAllergens] = useState<Record<string, string[]>>({})
   const [soundEnabled, setSoundEnabled] = useState(false)
   const [now, setNow] = useState(0)
-  const [undo, setUndo] = useState<string | null>(null)
+  const [hiddenReady, setHiddenReady] = useState<Set<string>>(new Set())
+  const hiddenReadyRef = useRef<Set<string>>(new Set())
+  const [readyFlight, setReadyFlight] = useState<Set<string>>(new Set())
+  const [recentlyReady, setRecentlyReady] = useState<Order[]>([])
+  const [toast, setToast] = useState<{ message: string; kind: 'ok' | 'bad' } | null>(null)
   const [lastUpdated, setLastUpdated] = useState(0)
   const [failCount, setFailCount] = useState(0)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+
+  hiddenReadyRef.current = hiddenReady
 
   useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
   function toggleSound() { const v = !soundEnabled; setSoundEnabled(v); localStorage.setItem('soundEnabled', v ? '1' : '0') }
@@ -32,7 +39,7 @@ export default function KitchenPage() {
   useEffect(() => { fetch('/api/staff/orders?status=paid').then((r) => { if (r.ok) setAuthed(true) }) }, [])
 
   useEffect(() => {
-    if (!authed) return
+    if (!authed || intervalRef.current) return
     let cancelled = false
     async function load() {
       try {
@@ -41,13 +48,18 @@ export default function KitchenPage() {
         if (!res.ok) { setFailCount((c) => c + 1); return }
         setFailCount(0); setLastUpdated(Date.now())
         const data = await res.json()
-        setOrders(data)
+        setOrders(data.filter((o) => !hiddenReadyRef.current.has(o.id)))
+        hiddenReadyRef.current = new Set([...hiddenReadyRef.current].filter((id) => data.some((o) => o.id === id)))
       } catch { setFailCount((c) => c + 1) }
     }
     load()
-    const t = setInterval(load, 2000)
-    return () => { cancelled = true; clearInterval(t) }
+    intervalRef.current = setInterval(load, 2000)
+    return () => { cancelled = true }
   }, [authed])
+
+  useEffect(() => {
+    return () => { if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null } }
+  }, [])
 
   useEffect(() => { setNow(Date.now()) }, [])
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
@@ -63,16 +75,54 @@ export default function KitchenPage() {
     }
   }, [])
 
-  async function submitReady(orderId: string) {
-    await fetch(`/api/staff/orders/${orderId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'ready' }) })
-    setOrders((prev) => prev.filter((o) => o.id !== orderId))
+  useEffect(() => {
+    if (!toast) return
+    const t = setTimeout(() => setToast(null), 4000)
+    return () => clearTimeout(t)
+  }, [toast])
+
+  async function submitReady(order: Order) {
+    setToast(null)
+    setHiddenReady((p) => { const n = new Set(p); n.add(order.id); return n })
+    setReadyFlight((p) => { const n = new Set(p); n.add(order.id); return n })
+    let status: number | null = null
+    try {
+      const res = await fetch(`/api/staff/orders/${order.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'ready' }),
+      })
+      if (!res.ok) { status = res.status; throw res }
+      setRecentlyReady((prev) => [order, ...prev.filter((o) => o.id !== order.id)].slice(0, 5))
+      setToast({ message: `Order #${order.order_no} marked ready`, kind: 'ok' })
+    } catch (err) {
+      status = status ?? (err instanceof Response ? err.status : null)
+      setHiddenReady((p) => { const n = new Set(p); n.delete(order.id); return n })
+      setToast({ message: `Could not mark order #${order.order_no} ready, try again (${status ?? 'network error'})`, kind: 'bad' })
+    } finally {
+      setReadyFlight((p) => { const n = new Set(p); n.delete(order.id); return n })
+    }
   }
 
-  function markReady(order: Order) {
-    setUndo(order.id)
-    setTimeout(() => {
-      setUndo((u) => { if (u === order.id) { submitReady(order.id) } return null })
-    }, 5000)
+  async function submitUnready(order: Order) {
+    setHiddenReady((p) => { const n = new Set(p); n.delete(order.id); return n })
+    setReadyFlight((p) => { const n = new Set(p); n.add(order.id); return n })
+    let status: number | null = null
+    try {
+      const res = await fetch(`/api/staff/orders/${order.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'unready' }),
+      })
+      if (!res.ok) { status = res.status; throw res }
+      setRecentlyReady((prev) => prev.filter((o) => o.id !== order.id))
+      setToast({ message: `Order #${order.order_no} returned to paid`, kind: 'ok' })
+    } catch (err) {
+      status = status ?? (err instanceof Response ? err.status : null)
+      setToast({ message: `Could not unready order #${order.order_no}, try again (${status ?? 'network error'})`, kind: 'bad' })
+    } finally {
+      setReadyFlight((p) => { const n = new Set(p); n.delete(order.id); return n })
+    }
   }
 
   async function submitPin() {
@@ -114,6 +164,12 @@ export default function KitchenPage() {
         </div>
       </header>
 
+      {toast && (
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-3 text-white shadow-lg ${toast.kind === 'bad' ? 'bg-[var(--danger)]' : 'bg-[var(--ok)']}`}>
+          {toast.message}
+        </div>
+      )}
+
       {orders.length === 0 ? (
         <div className="mt-10 text-center text-[var(--muted)]">
           <img src="/logo.png" alt="" style={{ width: 80, opacity: 0.15, mixBlendMode: 'multiply' }} className="mx-auto" />
@@ -129,6 +185,7 @@ export default function KitchenPage() {
             const timerCls = mins >= 15 ? 'bg-[var(--danger-soft)] text-[var(--danger)]' : mins >= 10 ? 'bg-[var(--warn-soft)] text-[var(--warn)]' : 'text-[var(--muted)]'
             const mm = Math.floor(ms / 60000)
             const ss = Math.floor((ms % 60000) / 1000)
+            const disabled = readyFlight.has(order.id)
             return (
               <div key={order.id} className={`rounded-[20px] border-2 ${border} bg-[var(--card)] p-5`}>
                 <div className="flex items-center justify-between">
@@ -154,19 +211,26 @@ export default function KitchenPage() {
                     )
                   })}
                 </ul>
-                <button onClick={() => markReady(order)} className="mt-5 h-16 w-full rounded-[16px] bg-[var(--ok)] text-lg font-bold text-white">Ready</button>
+                <button disabled={disabled} onClick={() => submitReady(order)} className={`mt-5 h-16 w-full rounded-[16px] bg-[var(--ok)] text-lg font-bold text-white ${disabled ? 'opacity-60 pointer-events-none' : ''}`}>Ready</button>
               </div>
             )
           })}
         </div>
       )}
 
-      {undo ? (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 rounded-xl bg-[var(--ink)] px-4 py-3 text-white">
-          Marked ready. <button onClick={() => { setUndo(null) }} className="ml-3 underline">Undo</button>
+      {recentlyReady.length > 0 && (
+        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2">
+          <div className="rounded-full bg-[var(--ink)] px-3 py-1 text-xs font-semibold text-white">Recently ready</div>
+          <div className="flex gap-2 overflow-x-auto px-4">
+            {recentlyReady.map((order) => (
+              <div key={order.id} className="flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-sm min-w-fit shrink-0">
+                <span>#{order.order_no} · Table {order.table_no}</span>
+                <button disabled={readyFlight.has(order.id)} onClick={() => submitUnready(order)} className="text-[var(--primary)] text-xs font-semibold underline hover:opacity-80">Undo</button>
+              </div>
+            ))}
+          </div>
         </div>
-      ) : null}
+      )}
     </main>
   )
 }
-

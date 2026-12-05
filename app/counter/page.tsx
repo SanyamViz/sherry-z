@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
 
@@ -16,18 +16,25 @@ export default function CounterPage() {
   const [failCount, setFailCount] = useState(0)
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
+  const [counterHidden, setCounterHidden] = useState<Set<string>>(new Set())
+  const counterHiddenRef = useRef<Set<string>>(new Set())
+  const [counterFlight, setCounterFlight] = useState<Set<string>>(new Set())
+  const [counterToast, setCounterToast] = useState<{ message: string; kind: 'ok' | 'bad' } | null>(null)
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const soundRef = useRef(soundEnabled)
+
+  counterHiddenRef.current = counterHidden
+  soundRef.current = soundEnabled
 
   useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
   function toggleSound() { const v = !soundEnabled; setSoundEnabled(v); localStorage.setItem('soundEnabled', v ? '1' : '0') }
 
   async function logout() { await fetch('/api/logout', { method: 'POST' }); setAuthed(false) }
 
-  useEffect(() => {
-    fetch('/api/staff/orders?status=pending').then((r) => { if (r.ok) setAuthed(true) })
-  }, [])
+  useEffect(() => { fetch('/api/staff/orders?status=pending').then((r) => { if (r.ok) setAuthed(true) }) }, [])
 
   useEffect(() => {
-    if (!authed) return
+    if (!authed || intervalRef.current) return
     let cancelled = false
     async function load() {
       try {
@@ -40,10 +47,11 @@ export default function CounterPage() {
         setFailCount(0)
         setLastUpdated(Date.now())
         const data = await p.json()
+        const visible = data.filter((o: Order) => !counterHiddenRef.current.has(o.id))
         setOrders((prev) => {
           const prevIds = new Set(prev.map((o) => o.id))
-          const newIds = data.filter((o: Order) => !prevIds.has(o.id)).map((o: Order) => o.id)
-          if (newIds.length && soundEnabled) {
+          const newIds = visible.filter((o: Order) => !prevIds.has(o.id)).map((o: Order) => o.id)
+          if (newIds.length && soundRef.current) {
             try {
               const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
               const osc = ctx.createOscillator(); const gain = ctx.createGain()
@@ -53,22 +61,46 @@ export default function CounterPage() {
           }
           if (newIds.length) setHighlight((h) => new Set([...h, ...newIds]))
           setTimeout(() => setHighlight((h) => { const n = new Set(h); newIds.forEach((id: string) => n.delete(id)); return n }), 2000)
-          return data
+          return visible
         })
+        counterHiddenRef.current = new Set([...counterHiddenRef.current].filter((id) => data.some((o: Order) => o.id === id)))
         const paidData = await pd.json()
         const today = new Date().toDateString()
         setPaid(paidData.filter((o: Order) => new Date(o.created_at).toDateString() === today))
       } catch { setFailCount((c) => c + 1) }
     }
     load()
-    const t = setInterval(load, 2000)
-    return () => { cancelled = true; clearInterval(t) }
-  }, [authed, soundEnabled])
+    intervalRef.current = setInterval(load, 2000)
+    return () => { cancelled = true }
+  }, [authed])
+
+  useEffect(() => {
+    return () => { if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null } }
+  }, [])
+
+  useEffect(() => {
+    if (!counterToast) return
+    const t = setTimeout(() => setCounterToast(null), 4000)
+    return () => clearTimeout(t)
+  }, [counterToast])
 
   async function updateStatus(order: Order, action: 'paid' | 'cancelled') {
-    await fetch(`/api/staff/orders/${order.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
-    setOrders((prev) => prev.filter((o) => o.id !== order.id))
     setConfirmCancel(null)
+    setCounterToast(null)
+    setCounterFlight((p) => { const n = new Set(p); n.add(order.id); return n })
+    setCounterHidden((p) => { const n = new Set(p); n.add(order.id); return n })
+    let status: number | null = null
+    try {
+      const res = await fetch(`/api/staff/orders/${order.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
+      if (!res.ok) { status = res.status; throw res }
+      setCounterToast({ message: action === 'paid' ? `Order #${order.order_no} marked paid` : `Order #${order.order_no} cancelled`, kind: 'ok' })
+    } catch (err) {
+      status = status ?? (err instanceof Response ? err.status : null)
+      setCounterHidden((p) => { const n = new Set(p); n.delete(order.id); return n })
+      setCounterToast({ message: `Could not ${action === 'paid' ? 'mark paid' : 'cancel'} order #${order.order_no}, try again (${status ?? 'network error'})`, kind: 'bad' })
+    } finally {
+      setCounterFlight((p) => { const n = new Set(p); n.delete(order.id); return n })
+    }
   }
 
   async function submitPin() {
@@ -111,6 +143,12 @@ export default function CounterPage() {
         </div>
       </header>
 
+      {counterToast && (
+        <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 rounded-xl px-4 py-3 text-white shadow-lg ${counterToast.kind === 'bad' ? 'bg-[var(--danger)]' : 'bg-[var(--ok)']}`}>
+          {counterToast.message}
+        </div>
+      )}
+
       <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_1fr]">
         <section>
           <h2 className="mb-3 text-lg font-semibold">Waiting for payment</h2>
@@ -140,11 +178,11 @@ export default function CounterPage() {
                   </ul>
                   <p className="mt-2 text-[24px] font-bold">{formatRupees(order.total)}</p>
                   <div className="mt-3 flex gap-2">
-                    <button onClick={() => updateStatus(order, 'paid')} className="h-14 flex-1 rounded-[16px] bg-[var(--primary)] text-white">Mark paid</button>
+                    <button disabled={counterFlight.has(order.id)} onClick={() => updateStatus(order, 'paid')} className="h-14 flex-1 rounded-[16px] bg-[var(--primary)] text-white">Mark paid</button>
                     {confirmCancel === order.id ? (
                       <div className="flex items-center gap-2 text-sm">
                         <span>Cancel this order?</span>
-                        <button onClick={() => updateStatus(order, 'cancelled')} className="text-[var(--danger)]">Yes</button>
+                        <button disabled={counterFlight.has(order.id)} onClick={() => updateStatus(order, 'cancelled')} className={`text-[var(--danger)] ${counterFlight.has(order.id) ? 'opacity-60 pointer-events-none' : ''}`}>Yes</button>
                         <button onClick={() => setConfirmCancel(null)} className="text-[var(--muted)]">No</button>
                       </div>
                     ) : (
