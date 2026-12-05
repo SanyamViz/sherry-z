@@ -12,10 +12,11 @@
       { "name": "Large", "price": 299 }
     ],
     "addons": [
-      { "name": "Cheese", "price": 40 },
-      { "name": "Jalapeños", "price": 30 }
+      { "name": "Cheese slice", "price": 20 },
+      { "name": "Extra tikki", "price": 25 },
+      { "name": "Extra paneer tikki", "price": 60 }
     ],
-    "onion_optional": true,
+    "onion_optional": false,
     "available": true,
     "sort_order": 1
   },
