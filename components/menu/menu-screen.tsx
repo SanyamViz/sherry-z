@@ -127,7 +127,7 @@ export function MenuScreen({ table }: { table: string }) {
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {visibleItems.map((item: any) => (
                   <div key={item.id}>
-                    <ItemCard item={item} onAdd={setSelected} />
+                    <ItemCard item={item} onAdd={setSelected} priority={visibleItems.indexOf(item) < 4} />
                     {searching ? <p className="mt-1 text-xs text-[#8a6f60]">{item._cat}</p> : null}
                   </div>
                 ))}
@@ -143,3 +143,4 @@ export function MenuScreen({ table }: { table: string }) {
     </main>
   )
 }
+
