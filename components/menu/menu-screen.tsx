@@ -9,8 +9,8 @@ import { CategoryTabs } from '@/components/menu/category-tabs'
 import { ItemCard } from '@/components/menu/item-card'
 import { MenuSkeleton } from '@/components/menu/menu-skeleton'
 import { MenuToolbar } from '@/components/menu/menu-toolbar'
-import { filterMenu, groupMenu, type MenuSource, categoryDomId } from '@/lib/menu'
-import { fetchAvailableMenu } from '@/lib/menu'
+import { filterMenu, groupMenu, type MenuSource, categoryDomId, fetchAvailableMenu } from '@/lib/menu'
+import Image from 'next/image'
 import type { MenuItem } from '@/lib/types'
 
 function parseTable(table: string) {
@@ -94,11 +94,11 @@ export function MenuScreen({ table }: { table: string }) {
     : (groups.find((g) => g.category === selectedCategory)?.items ?? [])
 
   return (
-    <main className={`mx-auto min-h-dvh w-full max-w-lg bg-[#f3eadf] text-[#3f2a22] ${count > 0 ? 'pb-28' : 'pb-8'}`}>
-      <header className="sticky top-0 z-20 border-b border-[#eadccb] bg-[#f3eadf]/95 backdrop-blur">
-        <div className="flex items-center justify-between px-4 py-3">
-          <p className="font-serif text-2xl leading-none tracking-tight">Sherry&apos;z</p>
-          <p className="rounded-full bg-white px-3 py-1 text-sm font-medium text-[#7a3b28] shadow-sm">Table {tableNo}</p>
+    <main className={`mx-auto min-h-dvh w-full max-w-[560px] bg-[var(--bg)] px-4 text-[var(--ink)] ${count > 0 ? 'pb-28' : 'pb-8'}`}>
+      <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--bg)]">
+        <div className="flex items-center justify-between py-3">
+          <Image src="/logo.png" alt="Sherry'z" width={120} height={44} priority style={{ mixBlendMode: 'multiply', height: 44, width: 'auto' }} />
+          <p className="rounded-full border border-[var(--line)] bg-white px-3.5 py-1.5 text-sm font-semibold text-[var(--primary)]">Table {tableNo}</p>
         </div>
       </header>
 
