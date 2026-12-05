@@ -9,13 +9,7 @@ import { CategoryTabs } from '@/components/menu/category-tabs'
 import { ItemCard } from '@/components/menu/item-card'
 import { MenuSkeleton } from '@/components/menu/menu-skeleton'
 import { MenuToolbar } from '@/components/menu/menu-toolbar'
-import {
-  categoryDomId,
-  filterMenu,
-  groupMenu,
-  type DietFilter,
-  type MenuSource,
-} from '@/lib/menu'
+import { filterMenu, groupMenu, type DietFilter, type MenuSource, categoryDomId } from '@/lib/menu'
 import { fetchAvailableMenu } from '@/lib/menu'
 import type { MenuItem } from '@/lib/types'
 
@@ -34,7 +28,7 @@ export function MenuScreen({ table }: { table: string }) {
   const [reload, setReload] = useState(0)
   const [query, setQuery] = useState('')
   const [diet, setDiet] = useState<DietFilter>('all')
-  const [active, setActive] = useState('')
+  const [selectedCategory, setSelectedCategory] = useState('')
   const [selected, setSelected] = useState<MenuItem | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
 
@@ -59,40 +53,22 @@ export function MenuScreen({ table }: { table: string }) {
         setError(loadError instanceof Error ? loadError.message : 'Could not load the menu')
         setStatus('error')
       })
-    return () => {
-      cancelled = true
-    }
+    return () => { cancelled = true }
   }, [tableNo, reload])
 
   const groups = groupMenu(filterMenu(menu, diet, query))
-  const categories = groups.map((group) => group.category)
+  const categories = groups.map((g) => g.category)
 
   useEffect(() => {
     if (categories.length === 0) return
-    if (!categories.includes(active)) setActive(categories[0])
-  }, [active, categories])
+    if (!categories.includes(selectedCategory)) setSelectedCategory(categories[0])
+  }, [categories, selectedCategory])
 
   useEffect(() => {
-    if (status !== 'ready' || categories.length === 0) return
-    const sections = categories
-      .map((category) => document.getElementById(categoryDomId(category)))
-      .filter((section): section is HTMLElement => section !== null)
-    if (sections.length === 0) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
-        const id = visible?.target.id
-        const match = categories.find((category) => categoryDomId(category) === id)
-        if (match) setActive(match)
-      },
-      { rootMargin: '-30% 0px -55% 0px', threshold: [0.1, 0.4, 0.7] },
-    )
-    sections.forEach((section) => observer.observe(section))
-    return () => observer.disconnect()
-  }, [status, categories])
+    if (status !== 'ready' || !selectedCategory || query.trim()) return
+    const el = document.getElementById(categoryDomId(selectedCategory))
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }, [selectedCategory, status, query])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
@@ -104,14 +80,6 @@ export function MenuScreen({ table }: { table: string }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [selected, cartOpen])
 
-  function selectCategory(category: string) {
-    setActive(category)
-    document.getElementById(categoryDomId(category))?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start',
-    })
-  }
-
   if (tableNo === null) {
     return (
       <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-[#f3eadf] px-4 py-8 text-[#3f2a22]">
@@ -121,81 +89,56 @@ export function MenuScreen({ table }: { table: string }) {
     )
   }
 
+  const searching = query.trim().length > 0
+  const visibleItems = searching
+    ? groups.flatMap((g) => g.items.map((it) => ({ ...it, _cat: g.category })))
+    : (groups.find((g) => g.category === selectedCategory)?.items ?? [])
+
   return (
-    <main
-      className={`mx-auto min-h-dvh w-full max-w-lg bg-[#f3eadf] text-[#3f2a22] ${count > 0 ? 'pb-28' : 'pb-8'}`}
-    >
+    <main className={`mx-auto min-h-dvh w-full max-w-lg bg-[#f3eadf] text-[#3f2a22] ${count > 0 ? 'pb-28' : 'pb-8'}`}>
       <header className="sticky top-0 z-20 border-b border-[#eadccb] bg-[#f3eadf]/95 backdrop-blur">
         <div className="flex items-center justify-between px-4 py-3">
           <p className="font-serif text-2xl leading-none tracking-tight">Sherry&apos;z</p>
-          <p className="rounded-full bg-white px-3 py-1 text-sm font-medium text-[#7a3b28] shadow-sm">
-            Table {tableNo}
-          </p>
+          <p className="rounded-full bg-white px-3 py-1 text-sm font-medium text-[#7a3b28] shadow-sm">Table {tableNo}</p>
         </div>
       </header>
 
       {status === 'loading' ? <MenuSkeleton /> : null}
-
       {status === 'error' ? (
         <div className="px-4 py-8">
           <p className="text-sm text-[#9b2c2c]">{error}</p>
-          <button
-            type="button"
-            onClick={() => setReload((current) => current + 1)}
-            className="mt-4 rounded-full bg-[#c46a45] px-4 py-2 text-sm font-medium text-white"
-          >
-            Try again
-          </button>
+          <button type="button" onClick={() => setReload((c) => c + 1)} className="mt-4 rounded-full bg-[#c46a45] px-4 py-2 text-sm font-medium text-white">Try again</button>
         </div>
       ) : null}
 
       {status === 'ready' ? (
         <>
-          {source === 'sample' ? (
-            <p className="px-4 pt-3 text-xs text-[#8a6f60]">
-              Sample menu until Supabase is connected.
-            </p>
-          ) : null}
+          {source === 'sample' ? <p className="px-4 pt-3 text-xs text-[#8a6f60]">Sample menu until Supabase is connected.</p> : null}
           <MenuToolbar query={query} diet={diet} onQuery={setQuery} onDiet={setDiet} />
-          <CategoryTabs categories={categories} active={active} onSelect={selectCategory} />
-          {groups.length === 0 ? (
-            <p className="px-4 py-10 text-sm text-[#8a6f60]">No dishes match.</p>
-          ) : (
-            <div className="space-y-6 px-4 pt-2">
-              {groups.map((group) => (
-                <section
-                  key={group.category}
-                  id={categoryDomId(group.category)}
-                  className="scroll-mt-28"
-                >
-                  <h2 className="mb-3 text-sm font-semibold tracking-wide text-[#8a6f60] uppercase">
-                    {group.category}
-                  </h2>
-                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                    {group.items.map((item) => (
-                      <ItemCard key={item.id} item={item} onAdd={setSelected} />
-                    ))}
+          <CategoryTabs categories={categories} active={selectedCategory} onSelect={(c) => { setSelectedCategory(c); (document.getElementById('dish-grid') as HTMLElement)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
+          <div id="dish-grid" className="px-4 pt-2">
+            <h2 className="mb-3 text-sm font-semibold tracking-wide text-[#8a6f60] uppercase">
+              {searching ? `Results for '${query}'` : `${selectedCategory} · ${visibleItems.length} items`}
+            </h2>
+            {visibleItems.length === 0 ? (
+              <p className="py-10 text-sm text-[#8a6f60]">{searching ? 'No dishes found' : 'No dishes match.'}</p>
+            ) : (
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+                {visibleItems.map((item: any) => (
+                  <div key={item.id}>
+                    <ItemCard item={item} onAdd={setSelected} />
+                    {searching ? <p className="mt-1 text-xs text-[#8a6f60]">{item._cat}</p> : null}
                   </div>
-                </section>
-              ))}
-            </div>
-          )}
+                ))}
+              </div>
+            )}
+          </div>
         </>
       ) : null}
 
       {cartOpen ? null : <CartBar onOpen={() => setCartOpen(true)} />}
-
-      {selected ? (
-        <ItemSheet item={selected} onClose={() => setSelected(null)} onAdd={addItem} />
-      ) : null}
-
-      {cartOpen ? (
-        <CartSheet
-          menu={menu}
-          onClose={() => setCartOpen(false)}
-          onPickItem={(item) => setSelected(item)}
-        />
-      ) : null}
+      {selected ? <ItemSheet item={selected} onClose={() => setSelected(null)} onAdd={addItem} /> : null}
+      {cartOpen ? <CartSheet menu={menu} onClose={() => setCartOpen(false)} onPickItem={(item) => setSelected(item)} /> : null}
     </main>
   )
 }
