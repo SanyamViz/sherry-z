@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { useCart } from '@/components/cart/cart-provider'
 import { BottomSheet } from '@/components/ui/bottom-sheet'
+import { DishImage } from '@/components/menu/dish-image'
 import { formatRupees } from '@/lib/money'
 import { suggestExtras } from '@/lib/menu'
 import { placeOrder } from '@/lib/orders'
@@ -142,7 +143,7 @@ export function CartSheet({
           {items.map((item, index) => (
             <li key={`${item.menuItemId}-${index}`} className="py-3 border-b border-[var(--line)]">
               <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
+                <DishImage item={{ photo_url: null, category: item.category, name: item.name }} className="h-14 w-14 shrink-0 rounded-[12px]" />\n                <div className="min-w-0">
                   <p className="font-medium text-[var(--ink)]">{item.name}</p>
                   <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                     {[
@@ -269,5 +270,7 @@ export function CartSheet({
     </BottomSheet>
   )
 }
+
+
 
 

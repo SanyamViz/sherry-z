@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import { formatRupees, unitPrice } from '@/lib/money'
+import { DishImage } from '@/components/menu/dish-image'
 import type { CartItem, MenuItem } from '@/lib/types'
 
 export function ItemSheet({
@@ -207,3 +208,7 @@ export function ItemSheet({
     </div>
   )
 }
+
+
+
+

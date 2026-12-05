@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
+import { DishImage } from '@/components/menu/dish-image'
 
 type OrderRow = Order
 
@@ -123,3 +124,5 @@ export function OrderView({ id }: { id: string }) {
     </main>
   )
 }
+
+

@@ -29,6 +29,7 @@ export type MenuItemInsert = Omit<MenuItem, 'id'>
 export type CartItem = {
   menuItemId: string
   name: string
+  category?: string
   size?: string
   addons: MenuAddon[]
   onion: 'with' | 'without' | null
