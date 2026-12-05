@@ -9,7 +9,7 @@ import { CategoryTabs } from '@/components/menu/category-tabs'
 import { ItemCard } from '@/components/menu/item-card'
 import { MenuSkeleton } from '@/components/menu/menu-skeleton'
 import { MenuToolbar } from '@/components/menu/menu-toolbar'
-import { filterMenu, groupMenu, type DietFilter, type MenuSource, categoryDomId } from '@/lib/menu'
+import { filterMenu, groupMenu, type MenuSource, categoryDomId } from '@/lib/menu'
 import { fetchAvailableMenu } from '@/lib/menu'
 import type { MenuItem } from '@/lib/types'
 
@@ -27,7 +27,6 @@ export function MenuScreen({ table }: { table: string }) {
   const [error, setError] = useState('')
   const [reload, setReload] = useState(0)
   const [query, setQuery] = useState('')
-  const [diet, setDiet] = useState<DietFilter>('all')
   const [selectedCategory, setSelectedCategory] = useState('')
   const [selected, setSelected] = useState<MenuItem | null>(null)
   const [cartOpen, setCartOpen] = useState(false)
@@ -56,7 +55,7 @@ export function MenuScreen({ table }: { table: string }) {
     return () => { cancelled = true }
   }, [tableNo, reload])
 
-  const groups = groupMenu(filterMenu(menu, diet, query))
+  const groups = groupMenu(filterMenu(menu, 'all', query))
   const categories = groups.map((g) => g.category)
 
   useEffect(() => {
@@ -114,7 +113,7 @@ export function MenuScreen({ table }: { table: string }) {
       {status === 'ready' ? (
         <>
           {source === 'sample' ? <p className="px-4 pt-3 text-xs text-[#8a6f60]">Sample menu until Supabase is connected.</p> : null}
-          <MenuToolbar query={query} diet={diet} onQuery={setQuery} onDiet={setDiet} />
+          <MenuToolbar query={query} onQuery={setQuery} />
           <CategoryTabs categories={categories} active={selectedCategory} onSelect={(c) => { setSelectedCategory(c); (document.getElementById('dish-grid') as HTMLElement)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
           <div id="dish-grid" className="px-4 pt-2">
             <h2 className="mb-3 text-sm font-semibold tracking-wide text-[#8a6f60] uppercase">
