@@ -57,7 +57,7 @@ export function CartSheet({
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tableNo, customerName: name, customerPhone: phone, items }),
+        body: JSON.stringify({ table_no: tableNo, customer_name: name, customer_phone: phone, items }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Could not place the order')

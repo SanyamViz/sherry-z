@@ -3,12 +3,14 @@ import { createAdminClient } from '@/lib/supabase-admin'
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => ({}))
-  const table_no = Number(body?.table_no)
+  const table_no = body?.table_no
+  console.log('received body.table_no:', table_no)
+  const tableNo = Number(table_no)
+  if (!Number.isInteger(tableNo) || tableNo < 1 || tableNo > 12) return NextResponse.json({ error: `table_no must be 1-12, got: ${table_no}` }, { status: 400 })
   const customer_name = String(body?.customer_name ?? '').trim()
   const customer_phone = String(body?.customer_phone ?? '').trim()
   const lines = Array.isArray(body?.items) ? body.items : []
 
-  if (!Number.isInteger(table_no) || table_no < 1 || table_no > 12) return NextResponse.json({ error: 'bad table' }, { status: 400 })
   if (customer_name.length < 1 || customer_name.length > 40) return NextResponse.json({ error: 'bad name' }, { status: 400 })
   if (!/^\d{10}$/.test(customer_phone)) return NextResponse.json({ error: 'bad phone' }, { status: 400 })
   if (lines.length === 0 || lines.length > 30) return NextResponse.json({ error: 'bad lines' }, { status: 400 })
@@ -46,7 +48,7 @@ export async function POST(req: Request) {
   }
 
   const { data, error } = await supabase.from('orders').insert({
-    table_no, customer_name, customer_phone, items, total, status: 'pending',
+    table_no: tableNo, customer_name, customer_phone, items, total, status: 'pending',
   }).select('id, order_no').single()
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json(data)
