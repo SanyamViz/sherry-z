@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Order } from '@/lib/types'
 import { fetchAvailableMenu } from '@/lib/menu'
+import { useNow } from '@/hooks/use-now'
 
 export default function KitchenPage() {
   const [status, setStatus] = useState<'loading' | 'authed' | 'pin'>('loading')
@@ -12,7 +13,6 @@ export default function KitchenPage() {
   const [orders, setOrders] = useState<Order[]>([])
   const [allergens, setAllergens] = useState<Record<string, string[]>>({})
   const [soundEnabled, setSoundEnabled] = useState(false)
-  const [now, setNow] = useState(0)
   const [hiddenReady, setHiddenReady] = useState<Set<string>>(new Set())
   const hiddenReadyRef = useRef<Set<string>>(new Set())
   const [readyFlight, setReadyFlight] = useState<Set<string>>(new Set())
@@ -21,8 +21,22 @@ export default function KitchenPage() {
   const [lastUpdated, setLastUpdated] = useState(0)
   const [failCount, setFailCount] = useState(0)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
+  const soundRef = useRef(soundEnabled)
+  const playedPaidRef = useRef<Set<string>>(new Set())
+
+  const now = useNow()
 
   hiddenReadyRef.current = hiddenReady
+  soundRef.current = soundEnabled
+
+  function playTone() {
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
+      const osc = ctx.createOscillator(); const gain = ctx.createGain()
+      osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 660; gain.gain.value = 0.2
+      osc.start(); osc.stop(ctx.currentTime + 0.2)
+    } catch {}
+  }
 
   useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
   function toggleSound() { const v = !soundEnabled; setSoundEnabled(v); localStorage.setItem('soundEnabled', v ? '1' : '0') }
@@ -59,7 +73,16 @@ export default function KitchenPage() {
         if (!res.ok) { setFailCount((c) => c + 1); return }
         setFailCount(0); setLastUpdated(Date.now())
         const data = (await res.json()) as Order[]
-        setOrders(data.filter((o) => !hiddenReadyRef.current.has(o.id)))
+        const paidData = data.filter((o) => o.status === 'paid')
+        const newOrders = paidData.filter((o) => !hiddenReadyRef.current.has(o.id))
+        const newIds = newOrders.map((o) => o.id)
+        const unplayedIds = newIds.filter((id) => !playedPaidRef.current.has(id))
+        if (unplayedIds.length && soundRef.current) {
+          playTone()
+          unplayedIds.forEach((id) => playedPaidRef.current.add(id))
+        }
+        playedPaidRef.current = new Set([...playedPaidRef.current].filter((id) => data.some((o) => o.id === id)))
+        setOrders(newOrders)
         hiddenReadyRef.current = new Set([...hiddenReadyRef.current].filter((id) => data.some((o) => o.id === id)))
       } catch { setFailCount((c) => c + 1) }
     }
@@ -70,13 +93,6 @@ export default function KitchenPage() {
       if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null }
     }
   }, [status])
-
-  useEffect(() => {
-    return () => { if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null } }
-  }, [])
-
-  useEffect(() => { setNow(Date.now()) }, [])
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
 
   useEffect(() => {
     if ('wakeLock' in navigator) {
@@ -180,6 +196,8 @@ export default function KitchenPage() {
           <img src="/logo-transparent.png" alt="" style={{ width: 44 }} />
           <h1 className="text-xl font-semibold">Kitchen</h1>
           <a href="/counter" className="text-sm text-[var(--primary)]">Counter</a>
+          <a href="/admin/menu" className="text-sm text-[var(--primary)]">Menu</a>
+          <a href="/admin/settings" className="text-sm text-[var(--primary)]">Settings</a>
         </div>
         <div className="flex items-center gap-3">
           <span className={`text-sm ${lost ? 'text-[var(--danger)]' : 'text-[var(--muted)]'}`}>{lost ? 'Connection lost, retrying...' : 'Updated'}</span>

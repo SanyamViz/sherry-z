@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
+import { useNow } from '@/hooks/use-now'
+import { businessDayStart, PENDING_EXPIRY_MINUTES } from '@/lib/config'
 
 function playTone() {
   try {
@@ -24,7 +26,6 @@ export default function CounterPage() {
   const [soundEnabled, setSoundEnabled] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<number>(0)
   const [failCount, setFailCount] = useState(0)
-  const [now, setNow] = useState(0)
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
   const [counterHidden, setCounterHidden] = useState<Set<string>>(new Set())
@@ -35,6 +36,10 @@ export default function CounterPage() {
   const [counterToast, setCounterToast] = useState<{ message: string; kind: 'ok' | 'bad' } | null>(null)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const soundRef = useRef(soundEnabled)
+  const playedPendingRef = useRef<Set<string>>(new Set())
+  const playedReadyRef = useRef<Set<string>>(new Set())
+
+  const now = useNow()
 
   counterHiddenRef.current = counterHidden
   readyHiddenRef.current = readyHidden
@@ -80,32 +85,46 @@ export default function CounterPage() {
         const pendingVisible = pendingData.filter((o) => !counterHiddenRef.current.has(o.id))
         setOrders((prev) => {
           const prevIds = new Set(prev.map((o) => o.id))
-          const newIds = pendingVisible.filter((o) => !prevIds.has(o.id)).map((o) => o.id)
+          const newOrders = pendingVisible.filter((o) => !prevIds.has(o.id))
+          const newIds = newOrders.map((o) => o.id)
           if (newIds.length) {
-            if (soundRef.current) playTone()
+            const unplayedIds = newIds.filter((id) => !playedPendingRef.current.has(id))
+            if (unplayedIds.length && soundRef.current) {
+              playTone()
+              unplayedIds.forEach((id) => playedPendingRef.current.add(id))
+            }
             setHighlight((h) => new Set([...h, ...newIds]))
             setTimeout(() => setHighlight((h) => { const n = new Set(h); newIds.forEach((id) => n.delete(id)); return n }), 2000)
           }
+          playedPendingRef.current = new Set([...playedPendingRef.current].filter((id) => pendingData.some((o) => o.id === id)))
           return pendingVisible
         })
         counterHiddenRef.current = new Set([...counterHiddenRef.current].filter((id) => pendingData.some((o) => o.id === id)))
 
-        const readyVisible = readyData.filter((o) => !readyHiddenRef.current.has(o.id))
+        const servedIds = new Set(servedData.map((o) => o.id))
+        const cancelledIds = new Set(paidData.filter((o) => o.status === 'cancelled').map((o) => o.id))
+        const readyVisible = readyData.filter((o) => !readyHiddenRef.current.has(o.id) && !servedIds.has(o.id) && !cancelledIds.has(o.id))
         setReady((prev) => {
           const prevIds = new Set(prev.map((o) => o.id))
-          const newIds = readyVisible.filter((o) => !prevIds.has(o.id)).map((o) => o.id)
+          const newOrders = readyVisible.filter((o) => !prevIds.has(o.id))
+          const newIds = newOrders.map((o) => o.id)
           if (newIds.length) {
-            if (soundRef.current) playTone()
+            const unplayedIds = newIds.filter((id) => !playedReadyRef.current.has(id))
+            if (unplayedIds.length && soundRef.current) {
+              playTone()
+              unplayedIds.forEach((id) => playedReadyRef.current.add(id))
+            }
             setHighlight((h) => new Set([...h, ...newIds]))
             setTimeout(() => setHighlight((h) => { const n = new Set(h); newIds.forEach((id) => n.delete(id)); return n }), 2000)
           }
+          playedReadyRef.current = new Set([...playedReadyRef.current].filter((id) => readyData.some((o) => o.id === id)))
           return readyVisible
         })
         readyHiddenRef.current = new Set([...readyHiddenRef.current].filter((id) => readyData.some((o) => o.id === id)))
 
-        const today = new Date().toDateString()
+        const dayStart = businessDayStart().toISOString()
         const all = [...paidData, ...readyData, ...servedData]
-          .filter((o) => new Date(o.created_at).toDateString() === today)
+          .filter((o) => o.status !== 'cancelled' && new Date(o.created_at) >= new Date(dayStart))
           .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
         setSettled(all)
       } catch { setFailCount((c) => c + 1) }
@@ -117,13 +136,6 @@ export default function CounterPage() {
       if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null }
     }
   }, [status])
-
-  useEffect(() => {
-    return () => { if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null } }
-  }, [])
-
-  useEffect(() => { setNow(Date.now()) }, [])
-  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
 
   useEffect(() => {
     if (!counterToast) return
@@ -200,6 +212,8 @@ export default function CounterPage() {
           <img src="/logo-transparent.png" alt="" style={{ width: 44 }} />
           <h1 className="text-xl font-semibold">Counter</h1>
           <a href="/kitchen" className="text-sm text-[var(--primary)]">Kitchen</a>
+          <a href="/admin/menu" className="text-sm text-[var(--primary)]">Menu</a>
+          <a href="/admin/settings" className="text-sm text-[var(--primary)]">Settings</a>
         </div>
         <div className="flex items-center gap-3">
           <span className={`text-sm ${lost ? 'text-[var(--danger)]' : 'text-[var(--muted)]'}`}>{lost ? 'Connection lost, retrying...' : `Updated ${secs}s ago`}</span>
@@ -224,41 +238,50 @@ export default function CounterPage() {
             </div>
           ) : (
             <div className="space-y-4">
-              {orders.map((order) => (
-                <div key={order.id} className={`rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-4 ${highlight.has(order.id) ? 'bg-[var(--primary-soft)]' : ''}`} style={{ transition: 'background-color 2s' }}>
-                  <div className="flex items-center justify-between">
-                    <span className="text-[28px] font-bold text-[var(--primary)]">#{order.order_no ?? order.id.slice(0, 6)}</span>
-                    <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">Table {order.table_no}</span>
-                    {order.parent_order_no != null && (
-                      <span className="rounded-full border border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary)] ml-2">ADD-ON to #{order.parent_order_no}</span>
-                    )}
+              {orders.map((order) => {
+                const createdAt = new Date(order.created_at).getTime()
+                const expiryMs = createdAt + PENDING_EXPIRY_MINUTES * 60 * 1000
+                const remainingMs = expiryMs - now
+                const expired = remainingMs <= 0
+                const mm = String(Math.max(0, Math.floor(remainingMs / 60000))).padStart(2, '0')
+                const ss = String(Math.max(0, Math.floor((remainingMs % 60000) / 1000))).padStart(2, '0')
+                const expiryCls = expired ? 'text-[var(--danger)]' : remainingMs < 5 * 60 * 1000 ? 'text-[var(--warn)]' : 'text-[var(--muted)]'
+                return (
+                  <div key={order.id} className={`rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-4 ${highlight.has(order.id) ? 'bg-[var(--primary-soft)]' : ''}`} style={{ transition: 'background-color 2s' }}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[28px] font-bold text-[var(--primary)]">#{order.order_no ?? order.id.slice(0, 6)}</span>
+                      <span className="rounded-full border border-[var(--line)] px-3 py-1 text-sm">Table {order.table_no}</span>
+                      {order.parent_order_no != null && (
+                        <span className="rounded-full border border-[var(--line)] bg-[var(--primary-soft)] px-3 py-1 text-xs font-semibold text-[var(--primary)] ml-2">ADD-ON to #{order.parent_order_no}</span>
+                      )}
+                    </div>
+                    <p className="mt-1 text-sm text-[var(--muted)]">{order.customer_name} · {order.customer_phone}</p>
+                    <p className={`text-xs font-semibold ${expiryCls}`}>Expires in {mm}:{ss}</p>
+                    <ul className="mt-3 space-y-1 text-sm">
+                      {order.items.map((item, i) => (
+                        <li key={i}>
+                          {item.qty} × {item.name}
+                          <span className="text-[var(--muted)]"> {[item.size, ...item.addons.map((a) => a.name), item.onion === 'without' ? 'Without onion' : null, item.note].filter(Boolean).join(' · ')}</span>
+                          {item.onion === 'without' ? <span className="ml-2 rounded bg-[var(--warn-soft)] px-2 py-0.5 text-xs text-[var(--warn)]">Without onion</span> : null}
+                        </li>
+                      ))}
+                    </ul>
+                    <p className="mt-2 text-[24px] font-bold">{formatRupees(order.total)}</p>
+                    <div className="mt-3 flex gap-2">
+                      <button disabled={counterFlight.has(order.id)} onClick={() => updateStatus(order, 'paid')} className="h-14 flex-1 rounded-[16px] bg-[var(--primary)] text-white">Mark paid</button>
+                      {confirmCancel === order.id ? (
+                        <div className="flex items-center gap-2 text-sm">
+                          <span>Cancel this order?</span>
+                          <button disabled={counterFlight.has(order.id)} onClick={() => updateStatus(order, 'cancelled')} className={`text-[var(--danger)] ${counterFlight.has(order.id) ? 'opacity-60 pointer-events-none' : ''}`}>Yes</button>
+                          <button onClick={() => setConfirmCancel(null)} className="text-[var(--muted)]">No</button>
+                        </div>
+                      ) : (
+                        <button onClick={() => setConfirmCancel(order.id)} className="text-sm text-[var(--danger)]">Cancel</button>
+                      )}
+                    </div>
                   </div>
-                  <p className="mt-1 text-sm text-[var(--muted)]">{order.customer_name} · {order.customer_phone}</p>
-                  <p className="text-xs text-[var(--muted)]">{Math.floor((Date.now() - new Date(order.created_at).getTime()) / 60000)} min ago</p>
-                  <ul className="mt-3 space-y-1 text-sm">
-                    {order.items.map((item, i) => (
-                      <li key={i}>
-                        {item.qty} × {item.name}
-                        <span className="text-[var(--muted)]"> {[item.size, ...item.addons.map((a) => a.name), item.onion === 'without' ? 'Without onion' : null, item.note].filter(Boolean).join(' · ')}</span>
-                        {item.onion === 'without' ? <span className="ml-2 rounded bg-[var(--warn-soft)] px-2 py-0.5 text-xs text-[var(--warn)]">Without onion</span> : null}
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="mt-2 text-[24px] font-bold">{formatRupees(order.total)}</p>
-                  <div className="mt-3 flex gap-2">
-                    <button disabled={counterFlight.has(order.id)} onClick={() => updateStatus(order, 'paid')} className="h-14 flex-1 rounded-[16px] bg-[var(--primary)] text-white">Mark paid</button>
-                    {confirmCancel === order.id ? (
-                      <div className="flex items-center gap-2 text-sm">
-                        <span>Cancel this order?</span>
-                        <button disabled={counterFlight.has(order.id)} onClick={() => updateStatus(order, 'cancelled')} className={`text-[var(--danger)] ${counterFlight.has(order.id) ? 'opacity-60 pointer-events-none' : ''}`}>Yes</button>
-                        <button onClick={() => setConfirmCancel(null)} className="text-[var(--muted)]">No</button>
-                      </div>
-                    ) : (
-                      <button onClick={() => setConfirmCancel(order.id)} className="text-sm text-[var(--danger)]">Cancel</button>
-                    )}
-                  </div>
-                </div>
-              ))}
+                )
+              })}
             </div>
           )}
         </section>

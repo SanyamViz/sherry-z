@@ -9,7 +9,7 @@ import { CategoryTabs } from '@/components/menu/category-tabs'
 import { ItemCard } from '@/components/menu/item-card'
 import { MenuSkeleton } from '@/components/menu/menu-skeleton'
 import { MenuToolbar } from '@/components/menu/menu-toolbar'
-import { filterMenu, groupMenu, type MenuSource, categoryDomId, fetchAvailableMenu } from '@/lib/menu'
+import { filterMenu, groupMenu, getCategoriesWithBestsellers, type MenuSource, categoryDomId, fetchAvailableMenu } from '@/lib/menu'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import type { MenuItem } from '@/lib/types'
@@ -73,8 +73,16 @@ export function MenuScreen({ table }: { table: string }) {
     return () => { cancelled = true }
   }, [tableNo, reload])
 
+  const bestsellerCategories = getCategoriesWithBestsellers(menu)
+  const hasBestsellers = bestsellerCategories.length > 0
+  const normalCategories = Array.from(new Set(menu.map((item) => item.category))).sort()
+  const allCategories = hasBestsellers ? ['Bestsellers', ...normalCategories] : normalCategories
+
   const groups = groupMenu(filterMenu(menu, 'all', query))
-  const categories = groups.map((g) => g.category)
+  const groupsMap = new Map(groups.map((g) => [g.category, g.items]))
+  const categories = hasBestsellers
+    ? ['Bestsellers', ...groups.map((g) => g.category)]
+    : groups.map((g) => g.category)
 
   useEffect(() => {
     if (categories.length === 0) return
@@ -111,7 +119,9 @@ export function MenuScreen({ table }: { table: string }) {
   const searching = query.trim().length > 0
   const visibleItems = searching
     ? groups.flatMap((g) => g.items.map((it) => ({ ...it, _cat: g.category })))
-    : (groups.find((g) => g.category === selectedCategory)?.items ?? [])
+    : selectedCategory === 'Bestsellers'
+      ? menu.filter((item) => item.is_bestseller)
+      : (groupsMap.get(selectedCategory) ?? [])
 
   return (
 <main className={`mx-auto min-h-dvh w-full max-w-[560px] px-4 text-[var(--ink)] ${count > 0 ? 'pb-28' : 'pb-8'}`}>

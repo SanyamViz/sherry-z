@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server'
 import { requireStaff, staffAuthErrorResponse } from '@/lib/staff-auth'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { expireStaleOrders } from '@/lib/orders'
 
 export async function GET(req: Request) {
   const denied = staffAuthErrorResponse(requireStaff(req))
   if (denied) return denied
+  await expireStaleOrders()
   const url = new URL(req.url)
   const status = url.searchParams.get('status') || 'pending'
   const supabase = createAdminClient()

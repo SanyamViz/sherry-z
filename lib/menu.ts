@@ -29,6 +29,7 @@ function sampleItems(rows: MenuItemInsert[]): MenuItem[] {
       allergens: row.allergens ?? [],
       sizes: row.sizes ?? null,
       addons: row.addons ?? null,
+      is_bestseller: row.is_bestseller ?? false,
     }))
 }
 
@@ -42,6 +43,7 @@ function normalize(row: MenuItem): MenuItem {
     addons: Array.isArray(row.addons) ? row.addons : null,
     price: Number(row.price),
     sort_order: Number(row.sort_order),
+    is_bestseller: Boolean(row.is_bestseller),
   }
 }
 
@@ -60,7 +62,7 @@ export async function fetchAvailableMenu(): Promise<{
   const { data, error } = await supabase
     .from('menu_items')
     .select(
-      'id,name,category,description,price,is_veg,photo_url,allergens,sizes,addons,onion_optional,available,sort_order',
+      'id,name,category,description,price,is_veg,photo_url,allergens,sizes,addons,onion_optional,available,sort_order,is_bestseller',
     )
     .eq('available', true)
     .order('sort_order', { ascending: true })
@@ -102,6 +104,16 @@ export function groupMenu(items: MenuItem[]) {
     category,
     items: groups.get(category) ?? [],
   }))
+}
+
+export function getCategoriesWithBestsellers(items: MenuItem[]): string[] {
+  const hasBestsellers = items.some((item) => item.is_bestseller)
+  if (!hasBestsellers) return []
+  const bestsellerCategories = new Set<string>()
+  for (const item of items) {
+    if (item.is_bestseller) bestsellerCategories.add(item.category)
+  }
+  return Array.from(bestsellerCategories)
 }
 
 export function categoryDomId(category: string) {

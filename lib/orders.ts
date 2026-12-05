@@ -1,5 +1,7 @@
 import { supabase } from '@/lib/supabase'
 import type { CartItem } from '@/lib/types'
+import { createAdminClient } from '@/lib/supabase-admin'
+import { pendingExpiryMs } from '@/lib/config'
 
 export async function placeOrder(input: {
   tableNo: number
@@ -28,4 +30,15 @@ export async function placeOrder(input: {
   if (error) throw new Error(error.message)
 
   return data as { id: string; order_no: number | null }
+}
+
+export async function expireStaleOrders() {
+  const supabase = createAdminClient()
+  const expiryThreshold = new Date(Date.now() - pendingExpiryMs()).toISOString()
+  const { error } = await supabase
+    .from('orders')
+    .update({ status: 'cancelled', cancel_reason: 'expired' })
+    .eq('status', 'pending')
+    .lt('created_at', expiryThreshold)
+  if (error) throw new Error(error.message)
 }

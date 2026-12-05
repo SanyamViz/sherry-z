@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { expireStaleOrders } from '@/lib/orders'
 
 export async function POST(req: Request) {
+  await expireStaleOrders()
   const body = await req.json().catch(() => ({}))
   const table_no = body?.table_no
   console.log('received body.table_no:', table_no)

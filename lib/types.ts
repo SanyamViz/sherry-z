@@ -22,6 +22,7 @@ export type MenuItem = {
   onion_optional: boolean
   available: boolean
   sort_order: number
+  is_bestseller: boolean
 }
 
 export type MenuItemInsert = Omit<MenuItem, 'id'>
@@ -56,4 +57,5 @@ export type Order = {
   served_at: string | null
   parent_order_id: string | null
   parent_order_no: number | null
+  cancel_reason: string | null
 }

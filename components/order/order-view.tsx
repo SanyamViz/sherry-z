@@ -5,8 +5,12 @@ import type { CartItem, MenuItem, Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
 import { fetchAvailableMenu } from '@/lib/menu'
 import { DishImage } from '@/components/menu/dish-image'
+import { useNow } from '@/hooks/use-now'
+import { PENDING_EXPIRY_MINUTES } from '@/lib/config'
 
-type OrderRow = Order
+type OrderRow = Order & {
+  wifi?: { name: string; password: string } | null
+}
 
 const STEPS = [
   { key: 'pending', label: 'Pay at counter' },
@@ -33,6 +37,7 @@ export function OrderView({ id }: { id: string }) {
   const [order, setOrder] = useState<OrderRow | null>(null)
   const [error, setError] = useState('')
   const [menu, setMenu] = useState<MenuItem[]>([])
+  const now = useNow()
 
   useEffect(() => {
     let cancelled = false
@@ -54,6 +59,7 @@ export function OrderView({ id }: { id: string }) {
   useEffect(() => {
     if (!id) return
     let cancelled = false
+    let intervalId: ReturnType<typeof setInterval> | null = null
     async function load() {
       try {
         const res = await fetch(`/api/orders/${id}`)
@@ -61,13 +67,17 @@ export function OrderView({ id }: { id: string }) {
         if (cancelled) return
         if (!res.ok) { setError(data.error || 'Order not found'); return }
         setOrder(data)
-        if (data.status === 'served' || data.status === 'cancelled') clearInterval(t)
+        if (data.status === 'served' || data.status === 'cancelled') {
+          if (intervalId) clearInterval(intervalId)
+        }
       } catch {}
     }
     load()
-    const t = setInterval(load, 3000)
-    return () => { cancelled = true; clearInterval(t) }
+    intervalId = setInterval(load, 3000)
+    return () => { cancelled = true; if (intervalId) clearInterval(intervalId) }
   }, [id])
+
+  const isExpired = order?.status === 'cancelled' && order.cancel_reason === 'expired'
 
 if (error) {
     return (
@@ -128,10 +138,28 @@ if (error) {
             )
           })}
         </ol>
-        <p className="mt-4 text-center text-sm text-[var(--muted)]">{MESSAGES[order.status] ?? ''}</p>
+        {order.status === 'pending' ? (
+          <p className="mt-4 text-center text-sm font-semibold text-[var(--primary)]">
+            Pay at the counter within {(() => {
+              const createdAt = new Date(order.created_at).getTime()
+              const expiryMs = createdAt + PENDING_EXPIRY_MINUTES * 60 * 1000
+              const remainingMs = expiryMs - now
+              const mm = String(Math.max(0, Math.floor(remainingMs / 60000))).padStart(2, '0')
+              const ss = String(Math.max(0, Math.floor((remainingMs % 60000) / 1000))).padStart(2, '0')
+              return `${mm}:${ss}`
+            })()}
+          </p>
+        ) : isExpired ? (
+          <div className="mt-4 text-center text-sm text-[var(--danger)]">
+            <p>This order was cancelled because it was not paid within 20 minutes.</p>
+            <a href={`/t/${order.table_no}`} className="mt-2 inline-block rounded-2xl bg-[var(--primary)] px-5 py-3 font-medium text-white">Order again</a>
+          </div>
+        ) : (
+          <p className="mt-4 text-center text-sm text-[var(--muted)]">{MESSAGES[order.status] ?? ''}</p>
+        )}
       </div>
 
-      {order.status === 'cancelled' ? (
+      {isExpired ? null : order.status === 'cancelled' ? (
         <div className="mt-6 rounded-2xl bg-[var(--danger-soft)] p-4 text-sm text-[var(--danger)]">This order was cancelled. Please speak to the counter.</div>
       ) : null}
 
@@ -156,6 +184,49 @@ if (error) {
           <span>{formatRupees(order.total)}</span>
         </div>
       </div>
+
+      {(() => {
+        const wifi = (order as any).wifi as { name: string; password: string } | null | undefined
+        if (order.status === 'pending') {
+          return (
+            <div className="mt-6 rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-4 text-center text-[var(--muted)]">
+              WiFi password unlocks once your payment is confirmed
+            </div>
+          )
+        }
+        if (wifi?.name) {
+          return (
+            <div className="mt-6 rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-4 shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
+              <div className="flex items-center justify-between">
+                <h3 className="text-lg font-semibold text-[var(--ink)]">WiFi</h3>
+                <span className="text-sm font-medium text-[var(--primary)]">{wifi.name}</span>
+              </div>
+              <div className="mt-3 flex items-center gap-2">
+                <label className="text-sm text-[var(--muted)]">Password:</label>
+                <code className="flex-1 font-mono text-[var(--ink)] bg-[var(--bg)] rounded-xl px-3 py-2 text-center">{wifi.password || '(none)'}</code>
+                <button
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(wifi.password)
+                    } catch {
+                      const ta = document.createElement('textarea')
+                      ta.value = wifi.password
+                      document.body.appendChild(ta)
+                      ta.select()
+                      document.execCommand('copy')
+                      document.body.removeChild(ta)
+                    }
+                  }}
+                  className="h-10 rounded-xl bg-[var(--primary)] px-4 text-white text-sm"
+                >
+                  Copy
+                </button>
+              </div>
+            </div>
+          )
+        }
+        return null
+      })()}
 
       <div className="mt-6 flex justify-center">
 <a href={`/t/${order.table_no}?from=${order.id}`} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] px-5 py-3 font-medium text-[var(--primary)]">Order more</a>
