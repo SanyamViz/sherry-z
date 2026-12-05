@@ -94,10 +94,11 @@ export function MenuScreen({ table }: { table: string }) {
     : (groups.find((g) => g.category === selectedCategory)?.items ?? [])
 
   return (
-    <main className={`mx-auto min-h-dvh w-full max-w-[560px] bg-[var(--bg)] px-4 text-[var(--ink)] ${count > 0 ? 'pb-28' : 'pb-8'}`}>
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ backgroundImage: 'url(/bg.webp)', backgroundSize: 'cover', backgroundPosition: 'center', filter: 'grayscale(1) blur(3px)', opacity: 0.07 }} />
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ background: 'linear-gradient(to bottom, var(--bg) 0%, transparent 35%)' }} />
-      <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--bg)]">
+<>
+      <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: 0, backgroundImage: 'url(/bg.webp)', backgroundSize: 'cover', backgroundPosition: 'center top', filter: 'grayscale(1) blur(2px)', opacity: 0.35 }} />
+      <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: 0, background: 'linear-gradient(to bottom, rgba(237,241,245,0.75) 0%, rgba(237,241,245,0.4) 40%, rgba(237,241,245,0.15) 100%)' }} />
+      <main className={`relative z-[1] mx-auto min-h-dvh w-full max-w-[560px] px-4 text-[var(--ink)] ${count > 0 ? 'pb-28' : 'pb-8'}`}>
+      <header className="sticky top-0 z-20 border-b border-[var(--line)]" style={{ backgroundColor: 'rgba(237,241,245,0.72)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
         <div className="flex items-center justify-between py-3">
           <Image src="/logo.png" alt="Sherry'z" width={120} height={52} priority style={{ mixBlendMode: 'multiply', height: 52, width: 'auto' }} />
           <p className="rounded-full border border-[var(--line)] bg-white px-3.5 py-1.5 text-sm font-semibold text-[var(--primary)]">Table {tableNo}</p>
@@ -139,8 +140,9 @@ export function MenuScreen({ table }: { table: string }) {
 
       {cartOpen ? null : <CartBar onOpen={() => setCartOpen(true)} />}
       {selected ? <ItemSheet item={selected} onClose={() => setSelected(null)} onAdd={addItem} /> : null}
-      {cartOpen ? <CartSheet menu={menu} onClose={() => setCartOpen(false)} onPickItem={(item) => setSelected(item)} /> : null}
+{cartOpen ? <CartSheet menu={menu} onClose={() => setCartOpen(false)} onPickItem={(item) => setSelected(item)} /> : null}
     </main>
+    </>
   )
 }
 

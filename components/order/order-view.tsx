@@ -79,9 +79,10 @@ export function OrderView({ id }: { id: string }) {
   const current = stepIndex(order.status)
 
   return (
-    <main className="mx-auto min-h-dvh max-w-lg bg-[var(--bg)] px-4 py-8 text-[var(--ink)]">
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ backgroundImage: 'url(/bg.webp)', backgroundSize: 'cover', backgroundPosition: 'center', filter: 'grayscale(1) blur(3px)', opacity: 0.07 }} />
-      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10" style={{ background: 'linear-gradient(to bottom, var(--bg) 0%, transparent 35%)' }} />
+<>
+      <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: 0, backgroundImage: 'url(/bg.webp)', backgroundSize: 'cover', backgroundPosition: 'center top', filter: 'grayscale(1) blur(2px)', opacity: 0.35 }} />
+      <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: 0, background: 'linear-gradient(to bottom, rgba(237,241,245,0.75) 0%, rgba(237,241,245,0.4) 40%, rgba(237,241,245,0.15) 100%)' }} />
+      <main className="relative z-[1] mx-auto min-h-dvh max-w-lg px-4 py-8 text-[var(--ink)]">
       <div className="flex justify-center">
         <img src="/logo.png" alt="logo" style={{ width: 52, mixBlendMode: 'multiply' }} />
       </div>
@@ -139,9 +140,10 @@ export function OrderView({ id }: { id: string }) {
       </div>
 
       <div className="mt-6 flex justify-center">
-        <a href={`/t/${order.table_no}`} className="rounded-2xl border border-[var(--line)] bg-white px-5 py-3 font-medium text-[var(--primary)]">Order more</a>
+<a href={`/t/${order.table_no}`} className="rounded-2xl border border-[var(--line)] bg-white px-5 py-3 font-medium text-[var(--primary)]">Order more</a>
       </div>
     </main>
+    </>
   )
 }
 
