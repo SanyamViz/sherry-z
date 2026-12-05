@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import { formatRupees, unitPrice } from '@/lib/money'
 import { DishImage } from '@/components/menu/dish-image'
 import type { CartItem, MenuItem } from '@/lib/types'
@@ -35,9 +34,11 @@ export function ItemSheet({
 
   function addToCart() {
     const trimmed = note.trim()
-    onAdd({
+onAdd({
       menuItemId: item.id,
       name: item.name,
+      category: item.category,
+      photo_url: item.photo_url,
       ...(sizes.length > 0 ? { size: sizeName } : {}),
       addons: selectedAddons,
       onion: item.onion_optional ? onion : null,
@@ -70,12 +71,8 @@ export function ItemSheet({
           Close
         </button>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
-          <div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[16px]" style={{ backgroundColor: tint, border: '1px solid rgba(27,36,51,0.04)' }}>
-            {item.photo_url ? (
-              <Image src={item.photo_url} alt={item.name} fill sizes="100vw" className="object-cover" />
-            ) : (
-              <Image src="/logo.png" alt="" width={64} height={64} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.14] mix-blend-multiply" style={{ width: '40%', height: 'auto' }} />
-            )}
+<div className="relative mb-4 aspect-[16/9] w-full overflow-hidden rounded-[16px]" style={{ backgroundColor: tint, border: '1px solid rgba(27,36,51,0.04)' }}>
+            <DishImage item={item} className="h-full w-full" />
           </div>
           <h2 className="text-[20px] font-semibold text-[var(--ink)]">{item.name}</h2>
           <p className="mt-1 text-[var(--primary)] font-semibold">{formatRupees(item.price)}</p>

@@ -8,7 +8,16 @@ import { DishImage } from '@/components/menu/dish-image'
 import { formatRupees } from '@/lib/money'
 import { suggestExtras } from '@/lib/menu'
 import { placeOrder } from '@/lib/orders'
-import type { MenuItem } from '@/lib/types'
+import type { CartItem, MenuItem } from '@/lib/types'
+
+function cartImageItem(item: CartItem, menu: MenuItem[]) {
+  const match = menu.find((entry) => entry.id === item.menuItemId)
+  return {
+    photo_url: item.photo_url ?? match?.photo_url ?? null,
+    category: item.category ?? match?.category,
+    name: item.name,
+  }
+}
 
 export function CartSheet({
   menu,
@@ -143,7 +152,8 @@ export function CartSheet({
           {items.map((item, index) => (
             <li key={`${item.menuItemId}-${index}`} className="py-3 border-b border-[var(--line)]">
               <div className="flex items-start justify-between gap-3">
-                <DishImage item={{ photo_url: null, category: item.category, name: item.name }} className="h-14 w-14 shrink-0 rounded-[12px]" />\n                <div className="min-w-0">
+                <DishImage item={cartImageItem(item, menu)} className="h-14 w-14 shrink-0 rounded-[12px]" />
+                <div className="min-w-0">
                   <p className="font-medium text-[var(--ink)]">{item.name}</p>
                   <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                     {[
@@ -211,7 +221,8 @@ export function CartSheet({
           <h3 className="text-sm font-medium text-[var(--ink)]">Add something extra?</h3>
           <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
             {suggestions.map((item) => (
-              <li key={item.id} className="w-36 shrink-0 py-3 border-b border-[var(--line)]">
+<li key={item.id} className="w-36 shrink-0 py-3 border-b border-[var(--line)]">
+                <DishImage item={item} className="mb-2 h-16 w-full rounded-[12px]" />
                 <p className="text-sm font-medium text-[var(--ink)]">{item.name}</p>
                 <p className="mt-1 text-xs text-[var(--muted)]">{formatRupees(item.price)}</p>
                 <button

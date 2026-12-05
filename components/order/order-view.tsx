@@ -1,8 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import type { Order } from '@/lib/types'
+import type { CartItem, MenuItem, Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
+import { fetchAvailableMenu } from '@/lib/menu'
 import { DishImage } from '@/components/menu/dish-image'
 
 type OrderRow = Order
@@ -28,6 +29,24 @@ const MESSAGES: Record<string, string> = {
 export function OrderView({ id }: { id: string }) {
   const [order, setOrder] = useState<OrderRow | null>(null)
   const [error, setError] = useState('')
+  const [menu, setMenu] = useState<MenuItem[]>([])
+
+  useEffect(() => {
+    let cancelled = false
+    fetchAvailableMenu()
+      .then((result) => { if (!cancelled) setMenu(result.items) })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [])
+
+  function imageFor(item: CartItem) {
+    const match = menu.find((entry) => entry.id === item.menuItemId)
+    return {
+      photo_url: item.photo_url ?? match?.photo_url ?? null,
+      category: item.category ?? match?.category,
+      name: item.name,
+    }
+  }
 
   useEffect(() => {
     if (!id) return
@@ -99,8 +118,9 @@ export function OrderView({ id }: { id: string }) {
 
       <div className="mt-6 rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
         <ul className="space-y-3">
-          {order.items.map((item, i) => (
+{order.items.map((item, i) => (
             <li key={i} className="flex items-start justify-between gap-3 text-sm">
+              <DishImage item={imageFor(item)} className="h-10 w-10 shrink-0 rounded-[10px]" />
               <div className="min-w-0">
                 <p className="font-medium text-[var(--ink)]">{item.name}</p>
                 <p className="text-xs text-[var(--muted)]">{[item.size, ...item.addons.map((a) => a.name)].filter(Boolean).join(' · ')}</p>
