@@ -103,7 +103,7 @@ export function CartSheet({
   if (placed) {
     return (
       <BottomSheet title="Order placed" onClose={onClose}>
-        <p className="text-sm leading-6 text-[#8a6f60]">
+        <p className="text-sm leading-6 text-[var(--muted)]">
           {placed.orderNo
             ? `Order ${placed.orderNo} is in for table ${tableNo}.`
             : `Your order is in for table ${tableNo}.`}{' '}
@@ -112,7 +112,7 @@ export function CartSheet({
         <button
           type="button"
           onClick={onClose}
-          className="mt-6 h-12 w-full rounded-full bg-[#c46a45] font-medium text-white"
+          className="mt-6 h-12 w-full rounded-full bg-[var(--primary)] font-medium text-white"
         >
           Done
         </button>
@@ -129,22 +129,22 @@ export function CartSheet({
           type="submit"
           form="place-order"
           disabled={submitting || items.length === 0}
-          className="h-12 w-full rounded-full bg-[#c46a45] font-medium text-white disabled:bg-[#e4c3b2]"
+          className="h-12 w-full rounded-full bg-[var(--primary)] font-medium text-white disabled:bg-[var(--primary-soft)]"
         >
           {submitting ? 'Placing order…' : 'Place order'}
         </button>
       }
     >
       {items.length === 0 ? (
-        <p className="text-sm text-[#8a6f60]">Your cart is empty.</p>
+        <p className="text-sm text-[var(--muted)]">Your cart is empty.</p>
       ) : (
         <ul className="space-y-3">
           {items.map((item, index) => (
-            <li key={`${item.menuItemId}-${index}`} className="rounded-2xl bg-[#f6ebdf] p-3">
+            <li key={`${item.menuItemId}-${index}`} className="py-3 border-b border-[var(--line)]">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="font-medium text-[#3f2a22]">{item.name}</p>
-                  <p className="mt-1 text-xs leading-5 text-[#8a6f60]">
+                  <p className="font-medium text-[var(--ink)]">{item.name}</p>
+                  <p className="mt-1 text-xs leading-5 text-[var(--muted)]">
                     {[
                       item.size,
                       ...item.addons.map((addon) => addon.name),
@@ -158,10 +158,10 @@ export function CartSheet({
                       .join(' · ')}
                   </p>
                   {item.note ? (
-                    <p className="mt-1 text-xs text-[#8a6f60]">Note: {item.note}</p>
+                    <p className="mt-1 text-xs text-[var(--muted)]">Note: {item.note}</p>
                   ) : null}
                 </div>
-                <p className="shrink-0 text-sm font-semibold text-[#3f2a22]">
+                <p className="shrink-0 text-sm font-semibold text-[var(--ink)]">
                   {formatRupees(item.unitPrice * item.qty)}
                 </p>
               </div>
@@ -195,7 +195,7 @@ export function CartSheet({
                 <button
                   type="button"
                   onClick={() => removeItem(index)}
-                  className="text-sm text-[#9b2c2c]"
+                  className="text-sm text-[var(--danger)]"
                 >
                   Remove
                 </button>
@@ -207,16 +207,16 @@ export function CartSheet({
 
       {suggestions.length > 0 ? (
         <section className="mt-5">
-          <h3 className="text-sm font-medium text-[#3f2a22]">Add something extra?</h3>
+          <h3 className="text-sm font-medium text-[var(--ink)]">Add something extra?</h3>
           <ul className="mt-2 flex gap-2 overflow-x-auto pb-1">
             {suggestions.map((item) => (
-              <li key={item.id} className="w-36 shrink-0 rounded-2xl bg-[#f6ebdf] p-3">
-                <p className="text-sm font-medium text-[#3f2a22]">{item.name}</p>
-                <p className="mt-1 text-xs text-[#8a6f60]">{formatRupees(item.price)}</p>
+              <li key={item.id} className="w-36 shrink-0 py-3 border-b border-[var(--line)]">
+                <p className="text-sm font-medium text-[var(--ink)]">{item.name}</p>
+                <p className="mt-1 text-xs text-[var(--muted)]">{formatRupees(item.price)}</p>
                 <button
                   type="button"
                   onClick={() => onPickItem(item)}
-                  className="mt-2 text-sm font-medium text-[#c46a45]"
+                  className="mt-2 text-sm font-medium text-[var(--primary)]"
                 >
                   Add
                 </button>
@@ -234,22 +234,22 @@ export function CartSheet({
           void submit()
         }}
       >
-        <p className="flex items-center justify-between text-sm font-semibold text-[#3f2a22]">
+        <p className="flex items-center justify-between text-sm font-semibold text-[var(--ink)]">
           <span>Total</span>
           <span>{formatRupees(total)}</span>
         </p>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-[#3f2a22]">Name</span>
+          <span className="mb-1 block text-sm font-medium text-[var(--ink)]">Name</span>
           <input
             value={customerName}
             onChange={(event) => setCustomerName(event.target.value)}
             autoComplete="name"
-            className="h-11 w-full rounded-2xl border border-[#eadccb] bg-white px-3 text-sm outline-none focus:border-[#c46a45]"
+            className="h-11 w-full rounded-2xl border border-[var(--line)] bg-white px-3 text-sm outline-none focus:border-[var(--primary)]"
           />
-          {nameError ? <span className="mt-1 block text-xs text-[#9b2c2c]">{nameError}</span> : null}
+          {nameError ? <span className="mt-1 block text-xs text-[var(--danger)]">{nameError}</span> : null}
         </label>
         <label className="block">
-          <span className="mb-1 block text-sm font-medium text-[#3f2a22]">Phone</span>
+          <span className="mb-1 block text-sm font-medium text-[var(--ink)]">Phone</span>
           <input
             value={customerPhone}
             onChange={(event) =>
@@ -258,14 +258,16 @@ export function CartSheet({
             inputMode="numeric"
             autoComplete="tel"
             placeholder="10-digit mobile"
-            className="h-11 w-full rounded-2xl border border-[#eadccb] bg-white px-3 text-sm outline-none focus:border-[#c46a45]"
+            className="h-11 w-full rounded-2xl border border-[var(--line)] bg-white px-3 text-sm outline-none focus:border-[var(--primary)]"
           />
           {phoneError ? (
-            <span className="mt-1 block text-xs text-[#9b2c2c]">{phoneError}</span>
+            <span className="mt-1 block text-xs text-[var(--danger)]">{phoneError}</span>
           ) : null}
         </label>
-        {formError ? <p className="text-sm text-[#9b2c2c]">{formError}</p> : null}
+        {formError ? <p className="text-sm text-[var(--danger)]">{formError}</p> : null}
       </form>
     </BottomSheet>
   )
 }
+
+

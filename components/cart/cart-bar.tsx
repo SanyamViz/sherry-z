@@ -12,10 +12,10 @@ export function CartBar({ onOpen }: { onOpen: () => void }) {
       <button
         type="button"
         onClick={onOpen}
-        className="flex h-14 w-full max-w-lg items-center justify-between rounded-full bg-[#7a3b28] px-5 text-white shadow-[0_10px_30px_rgba(122,59,40,0.35)]"
+        className="flex h-14 w-full max-w-lg items-center justify-between rounded-full bg-[var(--primary)] px-5 text-white shadow-[0_10px_30px_rgba(44,74,115,0.35)]"
       >
-        <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-sm">
-          {count} {count === 1 ? 'item' : 'items'}
+        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[var(--accent)] text-xs text-white">
+          {count}
         </span>
         <span className="font-medium">View cart</span>
         <span className="font-semibold">{formatRupees(total)}</span>
