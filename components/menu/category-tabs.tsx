@@ -14,7 +14,7 @@ export function CategoryTabs({
   if (categories.length === 0) return null
 
   return (
-    <div className="sticky top-14 z-20 bg-[#f3eadf]/95 px-4 py-2 backdrop-blur">
+    <div className="sticky top-14 z-20 border-b border-[var(--line)] bg-[var(--bg)] px-4 py-2">
       <div className="flex gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {categories.map((category) => {
           const selected = category === active
@@ -27,8 +27,8 @@ export function CategoryTabs({
               onClick={() => onSelect(category)}
               className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
                 selected
-                  ? 'bg-[#c46a45] text-white'
-                  : 'bg-white text-[#3f2a22] ring-1 ring-[#eadccb]'
+                  ? 'bg-[var(--primary)] text-white'
+                  : 'bg-white text-[var(--ink)] border border-[var(--line)]'
               }`}
             >
               {category}

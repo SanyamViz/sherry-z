@@ -97,7 +97,7 @@ export function MenuScreen({ table }: { table: string }) {
     <main className={`mx-auto min-h-dvh w-full max-w-[560px] bg-[var(--bg)] px-4 text-[var(--ink)] ${count > 0 ? 'pb-28' : 'pb-8'}`}>
       <header className="sticky top-0 z-20 border-b border-[var(--line)] bg-[var(--bg)]">
         <div className="flex items-center justify-between py-3">
-          <Image src="/logo.png" alt="Sherry'z" width={120} height={44} priority style={{ mixBlendMode: 'multiply', height: 44, width: 'auto' }} />
+          <Image src="/logo.png" alt="Sherry'z" width={120} height={52} priority style={{ mixBlendMode: 'multiply', height: 52, width: 'auto' }} />
           <p className="rounded-full border border-[var(--line)] bg-white px-3.5 py-1.5 text-sm font-semibold text-[var(--primary)]">Table {tableNo}</p>
         </div>
       </header>
@@ -116,7 +116,7 @@ export function MenuScreen({ table }: { table: string }) {
           <MenuToolbar query={query} onQuery={setQuery} />
           <CategoryTabs categories={categories} active={selectedCategory} onSelect={(c) => { setSelectedCategory(c); (document.getElementById('dish-grid') as HTMLElement)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
           <div id="dish-grid" className="px-4 pt-2">
-            <h2 className="mb-3 text-sm font-semibold tracking-wide text-[#8a6f60] uppercase">
+            <h2 className="mb-3 text-[13px] font-semibold tracking-[0.04em] text-[var(--muted)] uppercase">
               {searching ? `Results for '${query}'` : `${selectedCategory} · ${visibleItems.length} items`}
             </h2>
             {visibleItems.length === 0 ? (
