@@ -22,11 +22,16 @@ create table if not exists orders (
   customer_phone text,
   items jsonb not null default '[]'::jsonb,
   total numeric not null,
-  status text not null default 'pending' check (status in ('pending','paid','ready','cancelled')),
+  status text not null default 'pending' check (status in ('pending','paid','ready','served','cancelled')),
   created_at timestamptz not null default now(),
   paid_at timestamptz,
-  ready_at timestamptz
+  ready_at timestamptz,
+  served_at timestamptz
 );
+
+alter table orders add column if not exists served_at timestamptz;
+alter table orders drop constraint if exists orders_status_check;
+alter table orders add constraint orders_status_check check (status in ('pending','paid','ready','served','cancelled'));
 
 alter table menu_items enable row level security;
 alter table orders enable row level security;

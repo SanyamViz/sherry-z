@@ -5,7 +5,8 @@ import { createAdminClient } from '@/lib/supabase-admin'
 const TRANSITIONS: Record<string, string[]> = {
   pending: ['paid', 'cancelled'],
   paid: ['ready', 'cancelled'],
-  ready: ['unready'],
+  ready: ['unready', 'served'],
+  served: [],
 }
 
 export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -28,6 +29,7 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     patch.status = action
     if (action === 'paid') patch.paid_at = new Date().toISOString()
     if (action === 'ready') patch.ready_at = new Date().toISOString()
+    if (action === 'served') patch.served_at = new Date().toISOString()
   }
   await supabase.from('orders').update(patch).eq('id', id)
   return NextResponse.json({ ok: true })

@@ -39,7 +39,7 @@ export type CartItem = {
   unitPrice: number
 }
 
-export type OrderStatus = 'pending' | 'paid' | 'ready' | 'cancelled'
+export type OrderStatus = 'pending' | 'paid' | 'ready' | 'served' | 'cancelled'
 
 export type Order = {
   id: string
@@ -53,6 +53,7 @@ export type Order = {
   created_at: string
   paid_at: string | null
   ready_at: string | null
+  served_at: string | null
   parent_order_id: string | null
   parent_order_no: number | null
 }

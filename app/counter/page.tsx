@@ -4,26 +4,40 @@ import { useEffect, useRef, useState } from 'react'
 import type { Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
 
+function playTone() {
+  try {
+    const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
+    const osc = ctx.createOscillator(); const gain = ctx.createGain()
+    osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 660; gain.gain.value = 0.2
+    osc.start(); osc.stop(ctx.currentTime + 0.2)
+  } catch {}
+}
+
 export default function CounterPage() {
   const [status, setStatus] = useState<'loading' | 'authed' | 'pin'>('loading')
   const [pin, setPin] = useState('')
   const [pinError, setPinError] = useState('')
   const [rateLimited, setRateLimited] = useState(false)
   const [orders, setOrders] = useState<Order[]>([])
-  const [paid, setPaid] = useState<Order[]>([])
+  const [ready, setReady] = useState<Order[]>([])
+  const [settled, setSettled] = useState<Order[]>([])
   const [soundEnabled, setSoundEnabled] = useState(false)
   const [lastUpdated, setLastUpdated] = useState<number>(0)
   const [failCount, setFailCount] = useState(0)
+  const [now, setNow] = useState(0)
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null)
   const [highlight, setHighlight] = useState<Set<string>>(new Set())
   const [counterHidden, setCounterHidden] = useState<Set<string>>(new Set())
   const counterHiddenRef = useRef<Set<string>>(new Set())
+  const [readyHidden, setReadyHidden] = useState<Set<string>>(new Set())
+  const readyHiddenRef = useRef<Set<string>>(new Set())
   const [counterFlight, setCounterFlight] = useState<Set<string>>(new Set())
   const [counterToast, setCounterToast] = useState<{ message: string; kind: 'ok' | 'bad' } | null>(null)
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null)
   const soundRef = useRef(soundEnabled)
 
   counterHiddenRef.current = counterHidden
+  readyHiddenRef.current = readyHidden
   soundRef.current = soundEnabled
 
   useEffect(() => { setSoundEnabled(localStorage.getItem('soundEnabled') === '1') }, [])
@@ -47,36 +61,53 @@ export default function CounterPage() {
     let cancelled = false
     async function load() {
       try {
-        const [p, pd] = await Promise.all([
+        const [p, r, pd, sv] = await Promise.all([
           fetch('/api/staff/orders?status=pending'),
+          fetch('/api/staff/orders?status=ready'),
           fetch('/api/staff/orders?status=paid'),
+          fetch('/api/staff/orders?status=served'),
         ])
         if (cancelled) return
-        if (p.status === 401 || pd.status === 401) { setStatus('pin'); return }
-        if (!p.ok || !pd.ok) { setFailCount((c) => c + 1); return }
+        if ([p, r, pd, sv].some((x) => x.status === 401)) { setStatus('pin'); return }
+        if ([p, r, pd, sv].some((x) => !x.ok)) { setFailCount((c) => c + 1); return }
         setFailCount(0)
         setLastUpdated(Date.now())
-        const data = await p.json()
-        const visible = data.filter((o: Order) => !counterHiddenRef.current.has(o.id))
+        const pendingData = (await p.json()) as Order[]
+        const readyData = (await r.json()) as Order[]
+        const paidData = (await pd.json()) as Order[]
+        const servedData = (await sv.json()) as Order[]
+
+        const pendingVisible = pendingData.filter((o) => !counterHiddenRef.current.has(o.id))
         setOrders((prev) => {
           const prevIds = new Set(prev.map((o) => o.id))
-          const newIds = visible.filter((o: Order) => !prevIds.has(o.id)).map((o: Order) => o.id)
-          if (newIds.length && soundRef.current) {
-            try {
-              const ctx = new (window.AudioContext || (window as any).webkitAudioContext)()
-              const osc = ctx.createOscillator(); const gain = ctx.createGain()
-              osc.connect(gain); gain.connect(ctx.destination); osc.frequency.value = 660; gain.gain.value = 0.2
-              osc.start(); osc.stop(ctx.currentTime + 0.2)
-            } catch {}
+          const newIds = pendingVisible.filter((o) => !prevIds.has(o.id)).map((o) => o.id)
+          if (newIds.length) {
+            if (soundRef.current) playTone()
+            setHighlight((h) => new Set([...h, ...newIds]))
+            setTimeout(() => setHighlight((h) => { const n = new Set(h); newIds.forEach((id) => n.delete(id)); return n }), 2000)
           }
-          if (newIds.length) setHighlight((h) => new Set([...h, ...newIds]))
-          setTimeout(() => setHighlight((h) => { const n = new Set(h); newIds.forEach((id: string) => n.delete(id)); return n }), 2000)
-          return visible
+          return pendingVisible
         })
-        counterHiddenRef.current = new Set([...counterHiddenRef.current].filter((id) => data.some((o: Order) => o.id === id)))
-        const paidData = await pd.json()
+        counterHiddenRef.current = new Set([...counterHiddenRef.current].filter((id) => pendingData.some((o) => o.id === id)))
+
+        const readyVisible = readyData.filter((o) => !readyHiddenRef.current.has(o.id))
+        setReady((prev) => {
+          const prevIds = new Set(prev.map((o) => o.id))
+          const newIds = readyVisible.filter((o) => !prevIds.has(o.id)).map((o) => o.id)
+          if (newIds.length) {
+            if (soundRef.current) playTone()
+            setHighlight((h) => new Set([...h, ...newIds]))
+            setTimeout(() => setHighlight((h) => { const n = new Set(h); newIds.forEach((id) => n.delete(id)); return n }), 2000)
+          }
+          return readyVisible
+        })
+        readyHiddenRef.current = new Set([...readyHiddenRef.current].filter((id) => readyData.some((o) => o.id === id)))
+
         const today = new Date().toDateString()
-        setPaid(paidData.filter((o: Order) => new Date(o.created_at).toDateString() === today))
+        const all = [...paidData, ...readyData, ...servedData]
+          .filter((o) => new Date(o.created_at).toDateString() === today)
+          .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+        setSettled(all)
       } catch { setFailCount((c) => c + 1) }
     }
     load()
@@ -91,26 +122,37 @@ export default function CounterPage() {
     return () => { if (intervalRef.current) { clearInterval(intervalRef.current); intervalRef.current = null } }
   }, [])
 
+  useEffect(() => { setNow(Date.now()) }, [])
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t) }, [])
+
   useEffect(() => {
     if (!counterToast) return
     const t = setTimeout(() => setCounterToast(null), 4000)
     return () => clearTimeout(t)
   }, [counterToast])
 
-  async function updateStatus(order: Order, action: 'paid' | 'cancelled') {
+  async function updateStatus(order: Order, action: 'paid' | 'cancelled' | 'served') {
     setConfirmCancel(null)
     setCounterToast(null)
     setCounterFlight((p) => { const n = new Set(p); n.add(order.id); return n })
-    setCounterHidden((p) => { const n = new Set(p); n.add(order.id); return n })
+    if (action === 'served') setReadyHidden((p) => { const n = new Set(p); n.add(order.id); return n })
+    else setCounterHidden((p) => { const n = new Set(p); n.add(order.id); return n })
     let statusCode: number | null = null
     try {
       const res = await fetch(`/api/staff/orders/${order.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) })
       if (!res.ok) { statusCode = res.status; throw res }
-      setCounterToast({ message: action === 'paid' ? `Order #${order.order_no} marked paid` : `Order #${order.order_no} cancelled`, kind: 'ok' })
+      const message = action === 'paid'
+        ? `Order #${order.order_no} marked paid`
+        : action === 'served'
+          ? `Order #${order.order_no} served`
+          : `Order #${order.order_no} cancelled`
+      setCounterToast({ message, kind: 'ok' })
     } catch (err) {
       statusCode = statusCode ?? (err instanceof Response ? err.status : null)
-      setCounterHidden((p) => { const n = new Set(p); n.delete(order.id); return n })
-      setCounterToast({ message: `Could not ${action === 'paid' ? 'mark paid' : 'cancel'} order #${order.order_no}, try again (${statusCode ?? 'network error'})`, kind: 'bad' })
+      if (action === 'served') setReadyHidden((p) => { const n = new Set(p); n.delete(order.id); return n })
+      else setCounterHidden((p) => { const n = new Set(p); n.delete(order.id); return n })
+      const verb = action === 'paid' ? 'mark paid' : action === 'served' ? 'serve' : 'cancel'
+      setCounterToast({ message: `Could not ${verb} order #${order.order_no}, try again (${statusCode ?? 'network error'})`, kind: 'bad' })
     } finally {
       setCounterFlight((p) => { const n = new Set(p); n.delete(order.id); return n })
     }
@@ -172,7 +214,7 @@ export default function CounterPage() {
         </div>
       )}
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-[2fr_1fr]">
+      <div className="mt-4 space-y-6">
         <section>
           <h2 className="mb-3 text-lg font-semibold">Waiting for payment</h2>
           {orders.length === 0 ? (
@@ -220,11 +262,45 @@ export default function CounterPage() {
             </div>
           )}
         </section>
+
+        <section>
+          <h2 className="mb-3 flex items-center gap-2 text-lg font-semibold">
+            Ready to serve
+            <span className="rounded-full bg-[var(--primary)] px-2 py-0.5 text-sm font-semibold text-white">{ready.length}</span>
+          </h2>
+          {ready.length === 0 ? (
+            <div className="rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-6 text-center text-[var(--muted)]">Nothing ready to serve</div>
+          ) : (
+            <div className="space-y-4">
+              {ready.map((order) => {
+                const base = order.ready_at ?? order.created_at
+                const ms = now - new Date(base).getTime()
+                const mins = ms / 60000
+                const mm = String(Math.floor(ms / 60000)).padStart(2, '0')
+                const ss = String(Math.floor((ms % 60000) / 1000)).padStart(2, '0')
+                const timerCls = mins >= 6 ? 'text-[var(--danger)]' : mins >= 3 ? 'text-[var(--warn)]' : 'text-[var(--muted)]'
+                const summary = order.items.map((i) => `${i.qty}× ${i.name}`).join(' · ')
+                return (
+                  <div key={order.id} className={`rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-4 ${highlight.has(order.id) ? 'bg-[var(--primary-soft)]' : ''}`} style={{ transition: 'background-color 2s' }}>
+                    <div className="flex items-center justify-between">
+                      <span className="text-[28px] font-bold text-[var(--primary)]">#{order.order_no ?? order.id.slice(0, 6)}</span>
+                      <span className="rounded-full bg-[var(--primary)] px-4 py-1.5 text-lg font-semibold text-white">Table {order.table_no}</span>
+                    </div>
+                    <p className="mt-1 text-sm text-[var(--muted)]">{summary}</p>
+                    <p className={`mt-1 text-sm font-semibold ${timerCls}`}>{mm}:{ss}</p>
+                    <button disabled={counterFlight.has(order.id)} onClick={() => updateStatus(order, 'served')} className="mt-3 h-14 w-full rounded-[16px] bg-[var(--ok)] text-lg font-bold text-white disabled:opacity-60">Served</button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </section>
+
         <aside>
-          <h2 className="mb-3 text-lg font-semibold">Paid today</h2>
-          <p className="mb-2 text-sm text-[var(--muted)]">{paid.length} orders · {formatRupees(paid.reduce((s, o) => s + o.total, 0))}</p>
+          <h2 className="mb-3 text-lg font-semibold">Served and paid today</h2>
+          <p className="mb-2 text-sm text-[var(--muted)]">{settled.length} orders · {formatRupees(settled.reduce((s, o) => s + o.total, 0))}</p>
           <ul className="space-y-2 text-sm">
-            {paid.map((o) => (
+            {settled.map((o) => (
               <li key={o.id} className="flex justify-between rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 py-2">
                 <span>#{o.order_no ?? o.id.slice(0, 6)} Table {o.table_no}</span>
                 <span>{formatRupees(o.total)}</span>
