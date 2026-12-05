@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { DM_Sans } from "next/font/google";
 import { CartProvider } from "@/components/cart/cart-provider";
 import "./globals.css";
@@ -8,6 +8,10 @@ const dmSans = DM_Sans({ subsets: ["latin", "latin-ext"], variable: "--font-dm-s
 export const metadata: Metadata = {
   title: "Sherry'z",
   description: "Order from your table at Sherry'z",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#EDF1F5",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {

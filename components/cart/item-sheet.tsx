@@ -49,7 +49,7 @@ onAdd({
     onClose()
   }
 
-  const tint = '#E3EBF3'
+  const tint = 'var(--primary-soft)'
 
   return (
     <div className="fixed inset-0 flex items-end justify-center bg-[rgba(27,36,51,0.45)]" style={{ zIndex: 50 }} onClick={onClose}>
@@ -97,7 +97,7 @@ onAdd({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setSizeName(size.name)}
-                      className={`flex items-center justify-between rounded-2xl border px-3 py-3 text-sm ${selected ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--line)] bg-white text-[var(--ink)]'}`}
+                      className={`flex items-center justify-between rounded-2xl border px-3 py-3 text-sm ${selected ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--line)] bg-[var(--card)] text-[var(--ink)]'}`}
                     >
                       <span className="font-medium">{size.name}</span>
                       <span className={selected ? 'text-white/80' : 'text-[var(--muted)]'}>{formatRupees(size.price)}</span>
@@ -114,13 +114,13 @@ onAdd({
               <div className="space-y-2">
                 {addons.map((addon) => {
                   const checked = addonNames.includes(addon.name)
-                  return (
-                    <label key={addon.name} className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-white px-3 py-3 text-sm">
+                    return (
+                      <label key={addon.name} className="flex items-center gap-3 rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3 py-3 text-sm">
                       <button
                         type="button"
                         aria-pressed={checked}
                         onClick={() => toggleAddon(addon.name)}
-                        className={`flex size-5 items-center justify-center rounded-full border ${checked ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--line)] bg-white text-transparent'}`}
+                        className={`flex size-5 items-center justify-center rounded-full border ${checked ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--line)] bg-[var(--card)] text-transparent'}`}
                       >
                         ✓
                       </button>
@@ -145,7 +145,7 @@ onAdd({
                       type="button"
                       aria-pressed={selected}
                       onClick={() => setOnion(option)}
-                      className={`rounded-2xl border px-3 py-3 text-sm capitalize ${selected ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--line)] bg-white text-[var(--ink)]'}`}
+                      className={`rounded-2xl border px-3 py-3 text-sm capitalize ${selected ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : 'border-[var(--line)] bg-[var(--card)] text-[var(--ink)]'}`}
                     >
                       {option}
                     </button>
@@ -162,7 +162,7 @@ onAdd({
               onChange={(event) => setNote(event.target.value)}
               rows={2}
               placeholder="Optional note for the kitchen"
-              className="w-full resize-none rounded-[14px] border border-[var(--line)] bg-white px-3 py-2 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:outline focus:outline-2 focus:outline-[var(--primary)]"
+              className="w-full resize-none rounded-[14px] border border-[var(--line)] bg-[var(--card)] px-3 py-2 text-sm text-[var(--ink)] outline-none placeholder:text-[var(--muted)] focus:outline focus:outline-2 focus:outline-[var(--primary)]"
             />
           </label>
 
@@ -173,7 +173,7 @@ onAdd({
                 type="button"
                 onClick={() => setQty((current) => Math.max(1, current - 1))}
                 disabled={qty <= 1}
-                className="flex size-8 items-center justify-center rounded-full border border-[var(--line)] bg-white text-lg text-[var(--ink)] disabled:opacity-40"
+                className="flex size-8 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--card)] text-lg text-[var(--ink)] disabled:opacity-40"
                 aria-label="Decrease quantity"
               >
                 −
@@ -182,7 +182,7 @@ onAdd({
               <button
                 type="button"
                 onClick={() => setQty((current) => Math.min(99, current + 1))}
-                className="flex size-8 items-center justify-center rounded-full border border-[var(--line)] bg-white text-lg text-[var(--ink)]"
+                className="flex size-8 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--card)] text-lg text-[var(--ink)]"
                 aria-label="Increase quantity"
               >
                 +

@@ -3,7 +3,14 @@
 import { useState } from 'react'
 import { getDishImage } from '@/lib/dish-image'
 
-const TINTS = ['#DCE6F2', '#E3EBF3', '#E6E3F1', '#E0EEEC', '#E9EEF5', '#DDE3F0']
+const TINTS = [
+  'var(--primary-soft)',
+  'var(--primary-soft-2)',
+  'var(--primary-soft-3)',
+  'var(--teal-soft)',
+  'var(--blue-soft)',
+  'var(--purple-soft)',
+] as const
 
 const failedUrls = new Set<string>()
 
@@ -21,7 +28,7 @@ export function DishImage({ item, className, style }: { item: { photo_url?: stri
   if (!src || failedUrls.has(src)) {
     return (
       <div className={className} style={{ ...style, backgroundColor: tint, position: 'relative' }}>
-        <img src="/logo.png" alt="" style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: '40%', height: 'auto', opacity: 0.14, mixBlendMode: 'multiply' }} />
+        <img src="/logo-transparent.png" alt="" style={{ position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%,-50%)', width: '40%', height: 'auto', opacity: 0.14 }} />
       </div>
     )
   }

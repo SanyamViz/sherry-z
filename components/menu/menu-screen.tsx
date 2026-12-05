@@ -99,9 +99,11 @@ export function MenuScreen({ table }: { table: string }) {
 
   if (tableNo === null) {
     return (
-      <main className="mx-auto flex min-h-dvh w-full max-w-lg flex-col bg-[#f3eadf] px-4 py-8 text-[#3f2a22]">
-        <p className="font-serif text-2xl">Sherry&apos;z</p>
-        <p className="mt-3 text-sm text-[#8a6f60]">This table link isn&apos;t valid.</p>
+<main className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4">
+        <div className="w-full max-w-sm rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 text-center shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
+          <img src="/logo-transparent.png" alt="Sherry'z" style={{ width: 52 }} className="mx-auto" />
+          <p className="mt-4 text-lg font-semibold text-[var(--ink)]">This table link isn&apos;t valid.</p>
+        </div>
       </main>
     )
   }
@@ -114,25 +116,28 @@ export function MenuScreen({ table }: { table: string }) {
   return (
 <main className={`mx-auto min-h-dvh w-full max-w-[560px] px-4 text-[var(--ink)] ${count > 0 ? 'pb-28' : 'pb-8'}`}>
       <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: -1, backgroundImage: 'url(/bg.webp)', backgroundSize: 'cover', backgroundPosition: 'center top', filter: 'grayscale(1) blur(2px)', opacity: 0.45 }} />
-      <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: -1, background: 'linear-gradient(to bottom, rgba(237,241,245,0.55) 0%, rgba(237,241,245,0.25) 45%, rgba(237,241,245,0.08) 100%)' }} />
-      <header className="sticky top-0 z-20 border-b border-[var(--line)]" style={{ backgroundColor: 'rgba(237,241,245,0.45)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
+      <div aria-hidden className="pointer-events-none fixed top-0 left-0 right-0 h-20 z-[-1]" style={{ background: 'linear-gradient(to bottom, rgba(237,241,245,0.55), rgba(237,241,245,0))' }} />
+      <header className="z-20">
         <div className="flex items-center justify-between py-3">
-          <Image src="/logo.png" alt="Sherry'z" width={120} height={52} priority style={{ mixBlendMode: 'multiply', height: 52, width: 'auto' }} />
-          <p className="rounded-full border border-[var(--line)] bg-white px-3.5 py-1.5 text-sm font-semibold text-[var(--primary)]">Table {tableNo}</p>
+          <Image src="/logo-transparent.png" alt="Sherry'z" width={120} height={52} priority style={{ height: 52, width: 'auto' }} />
+          <p className="rounded-full border border-[var(--line)] bg-[var(--card)] px-3.5 py-1.5 text-sm font-semibold text-[var(--primary)]">Table {tableNo}</p>
         </div>
       </header>
 
       {status === 'loading' ? <MenuSkeleton /> : null}
       {status === 'error' ? (
         <div className="px-4 py-8">
-          <p className="text-sm text-[#9b2c2c]">{error}</p>
-          <button type="button" onClick={() => setReload((c) => c + 1)} className="mt-4 rounded-full bg-[#c46a45] px-4 py-2 text-sm font-medium text-white">Try again</button>
+          <div className="rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 text-center shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
+            <img src="/logo-transparent.png" alt="" style={{ width: 48 }} className="mx-auto" />
+            <p className="mt-3 text-sm text-[var(--ink)]">{error}</p>
+            <button type="button" onClick={() => setReload((c) => c + 1)} className="mt-4 rounded-full bg-[var(--primary)] px-5 py-2 text-sm font-medium text-white">Try again</button>
+          </div>
         </div>
       ) : null}
 
       {status === 'ready' ? (
         <>
-          {source === 'sample' ? <p className="px-4 pt-3 text-xs text-[#8a6f60]">Sample menu until Supabase is connected.</p> : null}
+          {source === 'sample' ? <p className="px-4 pt-3 text-xs text-[var(--muted)]">Sample menu until Supabase is connected.</p> : null}
           <MenuToolbar query={query} onQuery={setQuery} />
           <CategoryTabs categories={categories} active={selectedCategory} onSelect={(c) => { setSelectedCategory(c); (document.getElementById('dish-grid') as HTMLElement)?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
           <div id="dish-grid" className="px-4 pt-2">
@@ -140,13 +145,13 @@ export function MenuScreen({ table }: { table: string }) {
               {searching ? `Results for '${query}'` : `${selectedCategory} · ${visibleItems.length} items`}
             </h2>
             {visibleItems.length === 0 ? (
-              <p className="py-10 text-sm text-[#8a6f60]">{searching ? 'No dishes found' : 'No dishes match.'}</p>
+              <p className="py-10 text-sm text-[var(--muted)]">{searching ? 'No dishes found' : 'No dishes match.'}</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
                 {visibleItems.map((item: any) => (
                   <div key={item.id}>
                     <ItemCard item={item} onAdd={setSelected} priority={visibleItems.indexOf(item) < 4} />
-                    {searching ? <p className="mt-1 text-xs text-[#8a6f60]">{item._cat}</p> : null}
+                    {searching ? <p className="mt-1 text-xs text-[var(--muted)]">{item._cat}</p> : null}
                   </div>
                 ))}
               </div>

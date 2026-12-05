@@ -1,29 +1,26 @@
 export function MenuSkeleton() {
   return (
-    <div className="animate-pulse px-4 py-3" aria-hidden>
-      <div className="h-11 rounded-full bg-[#eadccb]" />
+    <div className="px-4 py-3" aria-hidden>
+      <div className="skeleton h-[46px] rounded-[14px]" />
       <div className="mt-3 flex gap-2">
-        <div className="h-9 w-16 rounded-full bg-[#eadccb]" />
-        <div className="h-9 w-20 rounded-full bg-[#eadccb]" />
-        <div className="h-9 w-24 rounded-full bg-[#eadccb]" />
+        <div className="skeleton h-9 w-16 rounded-full" />
+        <div className="skeleton h-9 w-20 rounded-full" />
+        <div className="skeleton h-9 w-24 rounded-full" />
       </div>
       <div className="mt-4 flex gap-2">
-        <div className="h-8 w-24 rounded-full bg-[#eadccb]" />
-        <div className="h-8 w-20 rounded-full bg-[#eadccb]" />
-        <div className="h-8 w-16 rounded-full bg-[#eadccb]" />
+        <div className="skeleton h-8 w-24 rounded-full" />
+        <div className="skeleton h-8 w-20 rounded-full" />
+        <div className="skeleton h-8 w-16 rounded-full" />
       </div>
-      <div className="mt-5 space-y-3">
+      <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {Array.from({ length: 4 }, (_, index) => (
           <div
             key={index}
-            className="flex gap-3 rounded-2xl border border-[#eadccb] bg-[#fffdfb] p-3"
+            className="rounded-[20px] border border-[var(--line)] bg-[var(--card)] p-2"
           >
-            <div className="size-24 rounded-2xl bg-[#eadccb]" />
-            <div className="flex flex-1 flex-col gap-2 py-1">
-              <div className="h-4 w-2/3 rounded bg-[#eadccb]" />
-              <div className="h-3 w-1/2 rounded bg-[#f0e4d6]" />
-              <div className="mt-auto h-8 w-16 rounded-full bg-[#eadccb]" />
-            </div>
+            <div className="skeleton aspect-square w-full rounded-[14px]" />
+            <div className="skeleton mt-2 h-4 w-3/4 rounded px-1" />
+            <div className="skeleton mt-2 mb-1 h-4 w-1/3 rounded px-1" />
           </div>
         ))}
       </div>

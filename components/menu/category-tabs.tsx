@@ -14,8 +14,8 @@ export function CategoryTabs({
   if (categories.length === 0) return null
 
   return (
-    <div className="sticky top-14 z-20 border-b border-[var(--line)] px-4 py-2" style={{ backgroundColor: 'rgba(237,241,245,0.45)', backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' }}>
-      <div className="flex gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="sticky top-0 z-20 py-2" style={{ paddingTop: 'calc(8px + env(safe-area-inset-top))' }}>
+      <div className="flex gap-2 overflow-x-auto [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-4">
         {categories.map((category) => {
           const selected = category === active
           return (
@@ -25,10 +25,10 @@ export function CategoryTabs({
               type="button"
               aria-current={selected ? 'true' : undefined}
               onClick={() => onSelect(category)}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-sm ${
+              className={`shrink-0 rounded-full px-3 py-1.5 text-sm shadow-[0_1px_4px_rgba(27,36,51,0.08)] ${
                 selected
                   ? 'bg-[var(--primary)] text-white'
-                  : 'bg-white text-[var(--ink)] border border-[var(--line)]'
+                  : 'bg-[var(--card)] text-[var(--ink)] border border-[var(--line)]'
               }`}
             >
               {category}

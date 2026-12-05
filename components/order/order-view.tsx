@@ -66,15 +66,28 @@ export function OrderView({ id }: { id: string }) {
     return () => { cancelled = true; clearInterval(t) }
   }, [id])
 
-  if (error) {
+if (error) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center gap-4 bg-[var(--bg)] px-4 text-[var(--ink)]">
-        <p className="text-center text-lg">{error}</p>
-        <a href="/t/1" className="rounded-2xl bg-[var(--primary)] px-5 py-3 font-medium text-white">Back to menu</a>
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4">
+        <div className="w-full max-w-sm rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 text-center shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
+          <img src="/logo-transparent.png" alt="" style={{ width: 52 }} className="mx-auto" />
+          <p className="mt-4 text-center text-lg text-[var(--ink)]">{error}</p>
+          <a href="/t/1" className="mt-5 inline-block rounded-2xl bg-[var(--primary)] px-5 py-3 font-medium text-white">Back to menu</a>
+        </div>
       </main>
     )
   }
-  if (!order) return <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4 text-[var(--ink)]">Loading…</main>
+  if (!order) {
+    return (
+      <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)] px-4">
+        <div className="w-full max-w-sm rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 text-center shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
+          <img src="/logo-transparent.png" alt="" style={{ width: 52 }} className="mx-auto" />
+          <div className="skeleton mx-auto mt-5 h-4 w-24 rounded" />
+          <p className="mt-3 text-sm text-[var(--muted)]">Loading…</p>
+        </div>
+      </main>
+    )
+  }
 
   const current = stepIndex(order.status)
 
@@ -83,7 +96,7 @@ export function OrderView({ id }: { id: string }) {
       <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: -1, backgroundImage: 'url(/bg.webp)', backgroundSize: 'cover', backgroundPosition: 'center top', filter: 'grayscale(1) blur(2px)', opacity: 0.45 }} />
       <div aria-hidden className="pointer-events-none fixed inset-0" style={{ zIndex: -1, background: 'linear-gradient(to bottom, rgba(237,241,245,0.55) 0%, rgba(237,241,245,0.25) 45%, rgba(237,241,245,0.08) 100%)' }} />
       <div className="flex justify-center">
-        <img src="/logo.png" alt="logo" style={{ width: 52, mixBlendMode: 'multiply' }} />
+        <img src="/logo-transparent.png" alt="logo" style={{ width: 52 }} />
       </div>
 
       <div className="mt-6 rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 text-center shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
@@ -103,7 +116,7 @@ export function OrderView({ id }: { id: string }) {
             return (
               <li key={step.key} className="flex flex-1 flex-col items-center gap-2">
                 <span
-                  className={`flex size-9 items-center justify-center rounded-full border-2 text-sm font-semibold ${done ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : active ? 'border-[var(--primary)] bg-white text-[var(--primary)] animate-pulse motion-reduce:animate-none' : 'border-[var(--line)] bg-white text-[var(--muted)]'}`}
+                  className={`flex size-9 items-center justify-center rounded-full border-2 text-sm font-semibold ${done ? 'border-[var(--primary)] bg-[var(--primary)] text-white' : active ? 'border-[var(--primary)] bg-[var(--card)] text-[var(--primary)] animate-pulse motion-reduce:animate-none' : 'border-[var(--line)] bg-[var(--card)] text-[var(--muted)]'}`}
                 >
                   {done ? '✓' : i + 1}
                 </span>
@@ -116,7 +129,7 @@ export function OrderView({ id }: { id: string }) {
       </div>
 
       {order.status === 'cancelled' ? (
-        <div className="mt-6 rounded-2xl bg-red-50 p-4 text-sm text-red-700">This order was cancelled. Please speak to the counter.</div>
+        <div className="mt-6 rounded-2xl bg-[var(--danger-soft)] p-4 text-sm text-[var(--danger)]">This order was cancelled. Please speak to the counter.</div>
       ) : null}
 
       <div className="mt-6 rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 shadow-[0_1px_3px_rgba(27,36,51,0.06)]">
@@ -142,7 +155,7 @@ export function OrderView({ id }: { id: string }) {
       </div>
 
       <div className="mt-6 flex justify-center">
-<a href={`/t/${order.table_no}?from=${order.id}`} className="rounded-2xl border border-[var(--line)] bg-white px-5 py-3 font-medium text-[var(--primary)]">Order more</a>
+<a href={`/t/${order.table_no}?from=${order.id}`} className="rounded-2xl border border-[var(--line)] bg-[var(--card)] px-5 py-3 font-medium text-[var(--primary)]">Order more</a>
       </div>
     </main>
   )

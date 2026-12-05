@@ -147,7 +147,7 @@ export default function KitchenPage() {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)]">
         <div className="flex flex-col items-center gap-3">
-          <img src="/logo.png" alt="" style={{ width: 52, mixBlendMode: 'multiply' }} />
+          <img src="/logo-transparent.png" alt="" style={{ width: 52 }} />
           <div className="h-5 w-5 rounded-full border-4 border-[var(--line)] border-t-[var(--primary)] animate-[spin_1s_linear_infinite]" />
         </div>
       </main>
@@ -157,9 +157,9 @@ export default function KitchenPage() {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-[var(--bg)]">
         <div className="w-80 space-y-3 rounded-[24px] border border-[var(--line)] bg-[var(--card)] p-6 shadow">
-          <img src="/logo.png" alt="" style={{ width: 52, mixBlendMode: 'multiply' }} className="mx-auto" />
+          <img src="/logo-transparent.png" alt="" style={{ width: 52 }} className="mx-auto" />
           <h1 className="text-center text-2xl font-semibold text-[var(--ink)]">Kitchen PIN</h1>
-          <input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} className="h-14 w-full rounded-xl border border-[var(--line)] bg-white px-3 text-xl text-[var(--ink)]" />
+          <input type="password" inputMode="numeric" value={pin} onChange={(e) => setPin(e.target.value)} className="h-14 w-full rounded-xl border border-[var(--line)] bg-[var(--card)] px-3 text-xl text-[var(--ink)]" />
           {rateLimited ? <p className="text-sm text-[var(--danger)]">Too many attempts. Try later.</p> : null}
           {pinError ? <p className="text-sm text-[var(--danger)]">{pinError}</p> : null}
           <button onClick={submitPin} className="h-14 w-full rounded-xl bg-[var(--primary)] text-xl font-bold text-white">Enter</button>
@@ -174,7 +174,7 @@ export default function KitchenPage() {
     <main className="min-h-dvh bg-[var(--bg)] p-4 text-[var(--ink)]">
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-3">
         <div className="flex items-center gap-3">
-          <img src="/logo.png" alt="" style={{ width: 44, mixBlendMode: 'multiply' }} />
+          <img src="/logo-transparent.png" alt="" style={{ width: 44 }} />
           <h1 className="text-xl font-semibold">Kitchen</h1>
           <a href="/counter" className="text-sm text-[var(--primary)]">Counter</a>
         </div>
@@ -193,7 +193,7 @@ export default function KitchenPage() {
 
       {orders.length === 0 ? (
         <div className="mt-10 text-center text-[var(--muted)]">
-          <img src="/logo.png" alt="" style={{ width: 80, opacity: 0.15, mixBlendMode: 'multiply' }} className="mx-auto" />
+          <img src="/logo-transparent.png" alt="" style={{ width: 80, opacity: 0.15 }} className="mx-auto" />
           <p className="mt-4 text-xl">No orders to cook</p>
         </div>
       ) : (

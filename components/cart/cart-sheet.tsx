@@ -189,7 +189,7 @@ export function CartSheet({
                         setQty(index, item.qty - 1)
                       }
                     }}
-                    className="flex size-8 items-center justify-center rounded-full bg-white text-lg"
+                    className="flex size-8 items-center justify-center rounded-full bg-[var(--card)] text-lg"
                     aria-label={`Decrease ${item.name}`}
                   >
                     −
@@ -198,7 +198,7 @@ export function CartSheet({
                   <button
                     type="button"
                     onClick={() => setQty(index, item.qty + 1)}
-                    className="flex size-8 items-center justify-center rounded-full bg-white text-lg"
+                    className="flex size-8 items-center justify-center rounded-full bg-[var(--card)] text-lg"
                     aria-label={`Increase ${item.name}`}
                   >
                     +
@@ -257,7 +257,7 @@ export function CartSheet({
             value={customerName}
             onChange={(event) => setCustomerName(event.target.value)}
             autoComplete="name"
-            className="h-11 w-full rounded-2xl border border-[var(--line)] bg-white px-3 text-sm outline-none focus:border-[var(--primary)]"
+            className="h-11 w-full rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm outline-none focus:border-[var(--primary)]"
           />
           {nameError ? <span className="mt-1 block text-xs text-[var(--danger)]">{nameError}</span> : null}
         </label>
@@ -271,7 +271,7 @@ export function CartSheet({
             inputMode="numeric"
             autoComplete="tel"
             placeholder="10-digit mobile"
-            className="h-11 w-full rounded-2xl border border-[var(--line)] bg-white px-3 text-sm outline-none focus:border-[var(--primary)]"
+            className="h-11 w-full rounded-2xl border border-[var(--line)] bg-[var(--card)] px-3 text-sm outline-none focus:border-[var(--primary)]"
           />
           {phoneError ? (
             <span className="mt-1 block text-xs text-[var(--danger)]">{phoneError}</span>
