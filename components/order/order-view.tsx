@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import type { CartItem, MenuItem, Order } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
-import { fetchAvailableMenu } from '@/lib/menu'
 import { DishImage } from '@/components/menu/dish-image'
 import { useNow } from '@/hooks/use-now'
 import { PENDING_EXPIRY_MINUTES } from '@/lib/config'
@@ -39,7 +38,8 @@ export function OrderView({ id }: { id: string }) {
 
   useEffect(() => {
     let cancelled = false
-    fetchAvailableMenu()
+    fetch('/api/menu')
+      .then((res) => res.json())
       .then((result) => { if (!cancelled) setMenu(result.items) })
       .catch(() => {})
     return () => { cancelled = true }

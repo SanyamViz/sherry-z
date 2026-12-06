@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { createAdminClient } from '@/lib/supabase-admin'
 import type { MenuItem } from '@/lib/types'
 import { formatRupees } from '@/lib/money'
 

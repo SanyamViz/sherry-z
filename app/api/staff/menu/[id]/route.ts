@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { requireStaff, staffAuthErrorResponse } from '@/lib/staff-auth'
 import { createAdminClient } from '@/lib/supabase-admin'
+import { revalidatePath } from 'next/cache'
 
 export async function PATCH(
   req: Request,
@@ -66,6 +67,8 @@ export async function PATCH(
     }
     return NextResponse.json({ error: error.message, code: error.code }, { status: 500 })
   }
+
+  revalidatePath('/api/menu')
 
   return NextResponse.json(data)
 }

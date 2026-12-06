@@ -9,7 +9,7 @@ import { CategoryTabs } from '@/components/menu/category-tabs'
 import { ItemCard } from '@/components/menu/item-card'
 import { MenuSkeleton } from '@/components/menu/menu-skeleton'
 import { MenuToolbar } from '@/components/menu/menu-toolbar'
-import { filterMenu, groupMenu, getCategoriesWithBestsellers, type MenuSource, categoryDomId, fetchAvailableMenu } from '@/lib/menu'
+import { filterMenu, groupMenu, getCategoriesWithBestsellers, type MenuSource, categoryDomId } from '@/lib/menu'
 import Image from 'next/image'
 import { useSearchParams } from 'next/navigation'
 import type { MenuItem } from '@/lib/types'
@@ -58,7 +58,11 @@ export function MenuScreen({ table }: { table: string }) {
     let cancelled = false
     setStatus('loading')
     setError('')
-    fetchAvailableMenu()
+    fetch('/api/menu')
+      .then((res) => {
+        if (!res.ok) throw new Error('Failed to load menu')
+        return res.json()
+      })
       .then((result) => {
         if (cancelled) return
         setMenu(result.items)

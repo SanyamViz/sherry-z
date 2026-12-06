@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from 'react'
 import type { Order } from '@/lib/types'
-import { fetchAvailableMenu } from '@/lib/menu'
 import { useNow } from '@/hooks/use-now'
 
 export default function KitchenPage() {
@@ -47,11 +46,18 @@ export default function KitchenPage() {
   }
 
   useEffect(() => {
-    fetchAvailableMenu().then((r) => {
-      const map: Record<string, string[]> = {}
-      for (const it of r.items) map[it.id] = it.allergens ?? []
-      setAllergens(map)
-    })
+    let cancelled = false
+    fetch('/api/menu')
+      .then((res) => res.json())
+      .then((result) => {
+        if (!cancelled) {
+          const map: Record<string, string[]> = {}
+          for (const it of result.items) map[it.id] = it.allergens ?? []
+          setAllergens(map)
+        }
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
   }, [])
 
   useEffect(() => {
