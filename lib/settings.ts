@@ -18,6 +18,16 @@ const DEFAULTS: Settings = {
   location_check_enabled: false,
 }
 
+const TEXT_KEYS = ['wifi_name', 'wifi_password'] as const
+const NUMBER_KEYS = ['radius_m'] as const
+const BOOLEAN_KEYS = ['location_check_enabled'] as const
+const NULLABLE_NUMBER_KEYS = ['cafe_lat', 'cafe_lng'] as const
+
+type TextKey = typeof TEXT_KEYS[number]
+type NumberKey = typeof NUMBER_KEYS[number]
+type BooleanKey = typeof BOOLEAN_KEYS[number]
+type NullableNumberKey = typeof NULLABLE_NUMBER_KEYS[number]
+
 function validateSettings(input: Partial<Settings>): { ok: true; data: Partial<Settings> } | { ok: false; error: string } {
   if (input.wifi_name !== undefined) {
     if (typeof input.wifi_name !== 'string' || input.wifi_name.length > 64) {
@@ -61,11 +71,22 @@ export async function getSettings(): Promise<Settings> {
     throw err
   }
 
-  const settings = { ...DEFAULTS }
+  const settings = { ...DEFAULTS } as Settings
   for (const row of data ?? []) {
-    const key = row.key as keyof Settings
+    const key = row.key as string
     if (key in settings) {
-      ;(settings as any)[key] = row.value
+      const value = row.value
+      if (key === 'wifi_name' || key === 'wifi_password') {
+        settings[key as 'wifi_name' | 'wifi_password'] = typeof value === 'string' ? value : String(value)
+      } else if (key === 'radius_m') {
+        settings.radius_m = typeof value === 'number' ? value : Number(value)
+      } else if (key === 'location_check_enabled') {
+        settings.location_check_enabled = typeof value === 'boolean' ? value : Boolean(value)
+      } else if (key === 'cafe_lat' || key === 'cafe_lng') {
+        const num = value === null ? null : Number(value)
+        if (key === 'cafe_lat') settings.cafe_lat = num
+        else settings.cafe_lng = num
+      }
     }
   }
   return settings
@@ -76,16 +97,43 @@ export async function updateSettings(input: Partial<Settings>): Promise<Settings
   if (!validation.ok) throw new Error(validation.error)
 
   const supabase = createAdminClient()
-  const updates = Object.entries(validation.data).map(([key, value]) =>
-    supabase.from('settings').upsert({ key, value }, { onConflict: 'key' })
-  )
-  const results = await Promise.all(updates)
-  for (const result of results) {
-    if (result.error) {
-      const err = new Error(result.error.message) as Error & { code?: string }
-      err.code = result.error.code
+
+  const providedKeys = Object.keys(validation.data) as string[]
+  for (const key of providedKeys) {
+    const value = validation.data[key as keyof Settings]
+
+    if (value === undefined) continue
+
+    if ((key === 'wifi_name' || key === 'wifi_password') && value === '') {
+      const { error } = await supabase.from('settings').delete().eq('key', key)
+      if (error) {
+        const err = new Error(error.message) as Error & { code?: string }
+        err.code = error.code
+        throw err
+      }
+      continue
+    }
+
+    let jsonValue: string | number | boolean | null = null
+    if (key === 'wifi_name' || key === 'wifi_password') {
+      jsonValue = value as string
+    } else if (key === 'radius_m') {
+      jsonValue = value as number
+    } else if (key === 'location_check_enabled') {
+      jsonValue = value as boolean
+    } else if (key === 'cafe_lat' || key === 'cafe_lng') {
+      jsonValue = value === null ? null : (value as number)
+    }
+
+    const { error } = await supabase
+      .from('settings')
+      .upsert({ key, value: jsonValue }, { onConflict: 'key' })
+    if (error) {
+      const err = new Error(error.message) as Error & { code?: string }
+      err.code = error.code
       throw err
     }
   }
+
   return getSettings()
 }

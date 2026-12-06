@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useCart } from '@/components/cart/cart-provider'
 import { BottomSheet } from '@/components/ui/bottom-sheet'
 import { DishImage } from '@/components/menu/dish-image'
@@ -43,6 +43,9 @@ export function CartSheet({
     parentOrderId,
   } = useCart()
 
+  const nameInputRef = useRef<HTMLInputElement>(null)
+  const phoneInputRef = useRef<HTMLInputElement>(null)
+
   useEffect(() => {
     try {
       const raw = localStorage.getItem('sherryz-customer')
@@ -73,7 +76,16 @@ export function CartSheet({
     setNameError(nextNameError)
     setPhoneError(nextPhoneError)
     setFormError('')
-    if (nextNameError || nextPhoneError || tableNo === null || items.length === 0) return
+
+    if (nextNameError) {
+      nameInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    if (nextPhoneError) {
+      phoneInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      return
+    }
+    if (tableNo === null || items.length === 0) return
 
     setSubmitting(true)
     try {
@@ -86,10 +98,8 @@ export function CartSheet({
       if (!res.ok) {
         if (data.reason === 'not_found') {
           const notFound = new Set(data.itemName ? [data.itemName] : [])
-          // remove all not found items
           const toRemove: number[] = []
           items.forEach((it, idx) => { if (notFound.has(it.menuItemId)) toRemove.push(idx) })
-          // if server only reports one, remove by id match; fallback remove none
           toRemove.sort((a, b) => b - a).forEach((idx) => removeItem(idx))
           setFormError('Some items were removed because the menu changed')
           return
@@ -254,6 +264,7 @@ export function CartSheet({
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-[var(--ink)]">Name</span>
           <input
+            ref={nameInputRef}
             value={customerName}
             onChange={(event) => setCustomerName(event.target.value)}
             autoComplete="name"
@@ -264,6 +275,7 @@ export function CartSheet({
         <label className="block">
           <span className="mb-1 block text-sm font-medium text-[var(--ink)]">Phone</span>
           <input
+            ref={phoneInputRef}
             value={customerPhone}
             onChange={(event) =>
               setCustomerPhone(event.target.value.replace(/\D/g, '').slice(0, 10))
