@@ -92,7 +92,7 @@ export function CartSheet({
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ table_no: tableNo, customer_name: name, customer_phone: phone, items, idempotency_key: idempotencyKey, parent_order_id: parentOrderId }),
+        body: JSON.stringify({ table_no: tableNo, customer_name: name, customer_phone: phone, items, idempotency_key: idempotencyKey, parentOrderId }),
       })
       const data = await res.json()
       if (!res.ok) {
